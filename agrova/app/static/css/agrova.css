@@ -95,3 +95,31 @@ dialog{border:0;border-radius:20px;padding:26px;width:min(440px,92vw);box-shadow
 .settings-card{max-width:900px}.report-cards{margin-top:0}
 @media(max-width:960px){.module-layout{grid-template-columns:1fr}.forecast-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:560px){.forecast-grid{grid-template-columns:1fr 1fr}.price-head{display:none}.price-row{grid-template-columns:1fr 1fr}.price-row>div:nth-child(2){grid-column:1/-1}.record-row{flex-wrap:wrap}.record-row form{margin-left:42px}.module-search{flex-wrap:wrap}.module-search input{flex-basis:100%}}
+.sales-page{display:grid;gap:18px}
+.sales-banner{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:166px;padding:24px 30px;border-radius:20px;overflow:hidden;color:#fff;background:radial-gradient(circle at 82% 18%,rgba(226,190,84,.42),transparent 22%),linear-gradient(115deg,#174E31 0%,#2F7C48 58%,#739C4F 100%);box-shadow:0 12px 28px rgba(27,94,53,.17)}
+.sales-banner:after{content:"";position:absolute;width:260px;height:260px;right:105px;bottom:-205px;border:1px solid rgba(255,255,255,.25);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.05),0 0 0 46px rgba(255,255,255,.04)}
+.sales-banner>div{position:relative;z-index:1}.sales-kicker{display:inline-block;margin-bottom:8px;color:#E8F4CF;font-size:.73rem;font-weight:700;letter-spacing:.11em}
+.sales-banner h2{margin:0 0 5px;color:#fff;font-size:clamp(1.45rem,3vw,2rem)}.sales-banner p{margin:0;color:rgba(255,255,255,.82)}
+.sales-art{display:flex;align-items:center;gap:5px;margin-right:18px;font-size:2.55rem;filter:drop-shadow(0 5px 6px rgba(15,55,29,.22))}
+.sales-art span{display:inline-block;animation:sales-bob 3s ease-in-out infinite alternate}.sales-art span:nth-child(2){animation-delay:-1.3s}.sales-art span:nth-child(3){animation-delay:-.6s}
+@keyframes sales-bob{to{transform:translateY(-8px) rotate(4deg)}}
+.sales-layout{margin-top:0}
+.sales-card{position:relative;overflow:hidden;border-color:#E0E9D8;transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+.sales-card:hover{transform:translateY(-3px);border-color:#BDD5AA;box-shadow:0 12px 28px rgba(27,94,53,.12)}
+.sales-entry{border-top:4px solid #4CAF50;background:linear-gradient(145deg,#fff 0%,#FBFDF8 100%)}
+.sales-history{border-top:4px solid #D4A72C;background:linear-gradient(145deg,#fff 0%,#FFFDF7 100%)}
+.sales-card h3{margin-bottom:16px}
+.sales-entry label{color:#315C3B}
+.sales-entry input:focus,.sales-entry select:focus{border-color:#77AF5B;box-shadow:0 0 0 3px rgba(119,175,91,.15)}
+.sales-entry .btn{border-color:transparent;background:linear-gradient(110deg,#1B5E35,#4C9B50 68%,#9AAE45);box-shadow:0 5px 14px rgba(27,94,53,.18)}
+.sales-entry .btn:hover{box-shadow:0 8px 18px rgba(27,94,53,.28)}
+.sales-record{display:grid;grid-template-columns:42px minmax(0,1fr) max-content max-content;gap:12px;margin:9px 0;padding:13px;border:1px solid #E8EEE2;border-radius:14px;background:linear-gradient(105deg,#fff,#FBFDF8);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.sales-record:hover{transform:translateX(3px);border-color:#B8D5A5;box-shadow:0 7px 18px rgba(27,94,53,.08)}
+.sales-record .record-icon{background:linear-gradient(145deg,#E7F3DF,#FFF1D2)}
+.sales-record .record-main{gap:3px}.sales-record .record-main>b{color:#285A36}
+.sales-record .record-main small{color:#758678}
+.sales-total{color:#1B5E35;font:700 1.05rem Fraunces,Georgia,serif;white-space:nowrap}
+.sales-status{align-self:flex-start;padding:2px 9px;border-radius:99px;font-size:.72rem;font-weight:700}
+.sales-status.completed{color:#267044;background:#E6F4E7}.sales-status.pending{color:#8A6500;background:#FFF1C7}.sales-status.cancelled{color:#9C3030;background:#FBE5E2}
+.sales-record form{margin:0}
+@media(max-width:560px){.sales-banner{min-height:174px;padding:22px 20px}.sales-banner>div:first-child{max-width:70%}.sales-art{position:absolute;right:5px;bottom:8px;margin:0;font-size:2rem;opacity:.65}.sales-record{grid-template-columns:42px minmax(0,1fr);gap:10px}.sales-total,.sales-record form{grid-column:2;justify-self:start}.sales-record form{margin:0}.sales-total{margin-top:2px}}
