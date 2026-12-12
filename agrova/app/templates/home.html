@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% from 'macros.html' import leaf %}
-{% block body %}{% include 'partials/nav.html' %}
+{% block body %}<div class="home-page">{% include 'partials/home_background.html' %}{% include 'partials/nav.html' %}
 <header class="hero"><div style="position:absolute;inset:0;pointer-events:none">{{ leaf('fl','top:40px;left:46%') }}{{ leaf('fl','top:300px;left:3%;width:20px;animation-delay:-3s') }}</div><div class="wrap"><div>
 <h1>Grow Smarter. Farm Better. Harvest More.</h1><p class="s">Manage your agricultural operations, monitor crops, plan farming activities, and make smarter decisions with Agrova – your intelligent farming companion.</p>
 <div class="row"><a class="btn" href="{{ url_for('auth.register') }}">Get Started</a><a class="btn o" href="#features">Explore Features</a></div></div>{% include 'partials/illus.html' %}</div></header>
@@ -17,4 +17,4 @@
 {% for n,l in [('2,500+','Farms managed'),('18,000','Acres tracked'),('40+','Crop types'),('32%','Less time on paperwork')] %}<div><div class="st">{{ n }}</div>{{ l }}</div>{% endfor %}</div>
 <p style="margin:18px 0 0;font-size:.82rem;opacity:.85">Illustrative figures for demonstration only, not real platform statistics.</p></div></div></section>
 <section class="sec"><div class="wrap"><div class="cta"><h2>Your Farm's Smarter Future Starts Here.</h2><p class="sub" style="margin:0 auto 20px">Create your free account and set up your farm in minutes.</p><a class="btn" href="{{ url_for('auth.register') }}">Join Agrova Today</a></div></div></section>
-{% include 'partials/footer.html' %}{% endblock %}
+{% include 'partials/footer.html' %}</div>{% endblock %}
