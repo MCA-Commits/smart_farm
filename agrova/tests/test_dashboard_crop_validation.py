@@ -7,7 +7,7 @@ os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 os.environ["AGROVA_SECRET"] = "test-secret"
 
 from app.extensions import db
-from app.models import FarmerProfile, Farm, User, Crop, SoilRecord, Expense, Activity, Sale, InventoryItem
+from app.models import FarmerProfile, Farm, User, Crop, SoilRecord, Expense, Activity, Sale, InventoryItem, FarmJournalEntry
 from run import app
 
 
@@ -152,9 +152,49 @@ class CropValidationTests(unittest.TestCase):
         self.assertIn(b"Paddy", response.data)
         self.assertIn(b"10 days", response.data)
 
+    def test_farm_journal_add_filter_complete_and_delete(self):
+        data = {
+            "csrf_token": self.csrf,
+            "entry_date": date.today().isoformat(),
+            "category": "Observation",
+            "title": "Inspect north field",
+            "crop": "Paddy",
+            "priority": "High",
+            "weather": "Sunny",
+            "details": "Leaves look healthy; check drainage next week.",
+            "status": "Open",
+        }
+        response = self.client.post("/dashboard/farm-journal", data=data, follow_redirects=True)
+        self.assertIn(b"Farm journal entry saved", response.data)
+        with app.app_context():
+            entry = FarmJournalEntry.query.one()
+            entry_id = entry.id
+
+        response = self.client.get("/dashboard/farm-journal?q=Paddy&priority=High")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Inspect north field", response.data)
+
+        response = self.client.post(
+            f"/dashboard/journal/{entry_id}/complete",
+            data={"csrf_token": self.csrf},
+            follow_redirects=True,
+        )
+        self.assertIn(b"marked completed", response.data)
+        with app.app_context():
+            self.assertEqual(FarmJournalEntry.query.one().status, "Completed")
+
+        response = self.client.post(
+            f"/dashboard/journal/{entry_id}/delete",
+            data={"csrf_token": self.csrf},
+            follow_redirects=True,
+        )
+        self.assertIn(b"Journal entry removed", response.data)
+        with app.app_context():
+            self.assertEqual(FarmJournalEntry.query.count(), 0)
+
     def test_all_module_pages_render(self):
         slugs = (
-            "farm-profile", "crop-management", "crop-calendar", "soil-information",
+            "farm-profile", "crop-management", "crop-calendar", "farm-journal", "soil-information",
             "fertilizer-management", "pest-disease", "weather", "irrigation",
             "inventory", "expenses", "market-prices", "sales",
             "ai-recommendations", "reports", "settings",

@@ -25,6 +25,7 @@ class Farm(db.Model):
     irrigations = db.relationship("IrrigationRecord", cascade="all, delete-orphan", order_by="desc(IrrigationRecord.irrigated_on)")
     inventory = db.relationship("InventoryItem", cascade="all, delete-orphan", order_by="InventoryItem.name")
     sales = db.relationship("Sale", cascade="all, delete-orphan", order_by="desc(Sale.sold_on)")
+    journal_entries = db.relationship("FarmJournalEntry", cascade="all, delete-orphan", order_by="desc(FarmJournalEntry.entry_date)")
 
 class Crop(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -130,6 +131,19 @@ class Sale(db.Model):
     @property
     def total(self):
         return (self.quantity_q or 0) * (self.price_per_q or 0)
+
+class FarmJournalEntry(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    farm_id = db.Column(db.Integer, db.ForeignKey("farm.id"), nullable=False)
+    entry_date = db.Column(db.Date, nullable=False)
+    category = db.Column(db.String(40), nullable=False)
+    title = db.Column(db.String(160), nullable=False)
+    crop = db.Column(db.String(80))
+    priority = db.Column(db.String(20), nullable=False, default="Normal")
+    weather = db.Column(db.String(40))
+    details = db.Column(db.String(1000), nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="Open")
+    sample = db.Column(db.Boolean, default=False)
 
 def seed_sample(farm):
     """Fill a farm with clearly-flagged demonstration records."""

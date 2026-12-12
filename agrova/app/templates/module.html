@@ -74,6 +74,82 @@
   </section>
 </div>
 
+{% elif active == 'Farm Journal' %}
+<div class="g4 kg report-cards">
+  <div class="card kp"><div class="ic">📔</div><div class="v">{{ journal_summary.total }}</div><div class="l">Total entries</div></div>
+  <div class="card kp"><div class="ic">📝</div><div class="v">{{ journal_summary.open }}</div><div class="l">Open entries</div></div>
+  <div class="card kp"><div class="ic">⚠️</div><div class="v">{{ journal_summary.high }}</div><div class="l">High priority</div></div>
+  <div class="card kp"><div class="ic">✅</div><div class="v">{{ journal_summary.completed }}</div><div class="l">Completed</div></div>
+</div>
+<div class="module-layout" style="margin-top:18px">
+  <section class="card">
+    <h3>New journal entry</h3>
+    <form method="post" action="{{ url_for('dashboard.module', slug='farm-journal') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="g2">
+        <label>Date<input name="entry_date" type="date" value="{{ today }}" required></label>
+        <label>Category<select name="category">{% for category in journal_categories %}<option>{{ category }}</option>{% endfor %}</select></label>
+        <label>Title<input name="title" required maxlength="160" placeholder="What happened or needs attention?"></label>
+        <label>Crop<input name="crop" maxlength="80" placeholder="Optional"></label>
+        <label>Priority<select name="priority"><option>Low</option><option selected>Normal</option><option>High</option></select></label>
+        <label>Status<select name="status"><option>Open</option><option>In progress</option><option>Completed</option></select></label>
+        <label>Weather<input name="weather" maxlength="40" placeholder="Sunny, rainy, humid..."></label>
+      </div>
+      <label>Details<textarea name="details" required maxlength="1000" minlength="3" placeholder="Add observations, decisions, next steps or quantities"></textarea></label>
+      <button class="btn" type="submit">Save journal entry</button>
+    </form>
+  </section>
+  <section class="card">
+    <h3>Journal history</h3>
+    <form method="get" class="journal-filter">
+      <input type="search" name="q" value="{{ journal_query }}" placeholder="Search entries" aria-label="Search journal">
+      <select name="category" aria-label="Filter category">
+        <option value="">All categories</option>
+        {% for category in journal_categories %}<option value="{{ category }}" {{ 'selected' if journal_category == category }}>{{ category }}</option>{% endfor %}
+      </select>
+      <select name="priority" aria-label="Filter priority">
+        <option value="">All priorities</option>
+        {% for priority in ('Low','Normal','High') %}<option {{ 'selected' if journal_priority == priority }}>{{ priority }}</option>{% endfor %}
+      </select>
+      <select name="status" aria-label="Filter status">
+        <option value="">All statuses</option>
+        {% for status in ('Open','In progress','Completed') %}<option {{ 'selected' if journal_status == status }}>{{ status }}</option>{% endfor %}
+      </select>
+      <button class="btn sm" type="submit">Filter</button>
+      {% if journal_query or journal_category or journal_priority or journal_status %}<a class="btn sm o" href="{{ url_for('dashboard.module', slug='farm-journal') }}">Clear</a>{% endif %}
+    </form>
+    <div class="journal-actions"><span class="lab">{{ journal_entries|length }} matching entries</span><a class="btn sm o" href="{{ url_for('dashboard.journal_csv') }}">Download CSV</a></div>
+    {% for entry in journal_entries %}
+    <article class="journal-entry">
+      <div class="journal-entry-head">
+        <div class="record-icon journal-icon">{{ {'Observation':'🔎','Task':'📝','Meeting':'👥','Purchase':'🛒','Harvest':'🧺','Maintenance':'🔧','General':'📓'}[entry.category] }}</div>
+        <div class="record-main">
+          <b>{{ entry.title }}</b>
+          <small>{{ entry.entry_date.strftime('%d %b %Y') }} · {{ entry.category }}{% if entry.crop %} · {{ entry.crop }}{% endif %}{% if entry.weather %} · {{ entry.weather }}{% endif %}</small>
+        </div>
+        <span class="tag {{ 'w' if entry.priority == 'High' }}">{{ entry.priority }}</span>
+      </div>
+      <p>{{ entry.details }}</p>
+      <div class="journal-entry-foot">
+        <span class="tag {{ 'w' if entry.status != 'Completed' }}">{{ entry.status }}</span>
+        {% if entry.status != 'Completed' %}
+        <form method="post" action="{{ url_for('dashboard.complete_journal_entry', i=entry.id) }}" class="inl">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn sm l">Complete</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('dashboard.delete_journal_entry', i=entry.id) }}" class="inl">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn sm o" onclick="return confirm('Remove this journal entry?')">Delete</button>
+        </form>
+      </div>
+    </article>
+    {% else %}
+    <div class="empty">No journal entries match the current filters.</div>
+    {% endfor %}
+  </section>
+</div>
+
 {% elif active == 'Soil Information' %}
 <div class="module-layout">
   <section class="card"><h3>Add soil test</h3><form method="post" action="{{ url_for('dashboard.module', slug='soil-information') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
