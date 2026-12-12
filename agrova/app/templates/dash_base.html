@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% from 'macros.html' import logo %}
+{% block body %}<div class="dash"><aside class="side" id="sd"><div style="padding:6px 10px 14px">{{ logo() }}</div>
+<a class="nv {{ 'on' if active=='Dashboard' }}" href="{{ url_for('dashboard.index') }}">▦ Dashboard</a>
+{% for m,i in modules %}<a class="nv {{ 'on' if active==m }}" href="{{ url_for('dashboard.module', slug=m.lower().replace(' & ','-').replace(' ','-')) }}">{{ i }} {{ m }}</a>{% endfor %}
+<form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="nv">↩ Logout</button></form></aside>
+<main class="main">{% block main %}{% endblock %}</main></div>{% endblock %}

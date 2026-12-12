@@ -1,0 +1,4 @@
+{% extends 'auth_base.html' %}{% from 'macros.html' import field %}{% block title %}Forgot password – Agrova{% endblock %}
+{% block form %}<h1 style="margin-top:22px;font-size:2rem">Forgot password?</h1><p style="color:var(--mu)">Enter your account email and we will prepare a reset link.</p>
+<form method="post" id="fm" data-kind="forgot" novalidate><input type="hidden" name="csrf_token" value="{{ csrf_token }}">{{ field('email','Email','email',form.get('email',''),errors.get('email'),'email') }}
+<button class="btn" id="sb" style="width:100%;margin-top:8px" data-label="Send reset link">Send reset link</button></form><p style="margin-top:18px;text-align:center"><a href="{{ url_for('auth.login') }}">Back to login</a></p>{% endblock %}

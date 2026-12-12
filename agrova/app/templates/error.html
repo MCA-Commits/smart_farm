@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block body %}<div class="card soon"><h1>{{ 'Page not found' if error.code==404 else 'Something went wrong' }}</h1><p style="color:var(--mu)">{{ error.description if error.code==400 else 'The page you asked for does not exist.' }}</p><a class="btn" href="{{ url_for('home.index') }}">Go home</a></div>{% endblock %}

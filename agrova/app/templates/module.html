@@ -1,0 +1,144 @@
+{% extends 'dash_base.html' %}
+{% block title %}{{ active }} – Agrova{% endblock %}
+{% block main %}
+<div class="tb">
+  <button class="ib mb" id="mn" aria-label="Open menu">☰</button>
+  <div><h1>{{ active }}</h1><span class="loc">📍 {{ farm.location }}</span></div>
+  <a class="btn o sm" style="margin-left:auto" href="{{ url_for('dashboard.index') }}">← Dashboard</a>
+</div>
+
+{% if active == 'Farm Profile' %}
+<div class="dg">
+  <section class="card c8">
+    <h3>Farm details</h3>
+    <form method="post" action="{{ url_for('dashboard.module', slug='farm-profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="g2">
+        <label>Farm name<input name="name" required maxlength="160" value="{{ farm.name }}"></label>
+        <label>Location<input name="location" required maxlength="160" value="{{ farm.location }}"></label>
+      </div>
+      <label>Farm area (acres)<input name="area" type="number" min="0" step="0.1" value="{{ farm.area_acres or '' }}" required></label>
+      <button class="btn" type="submit">Save farm profile</button>
+    </form>
+  </section>
+  <section class="card c4"><h3>Profile summary</h3><p><b>{{ farm.name }}</b><br><small class="lab">{{ farm.location }}</small></p><p class="lab">Farmer · {{ user.name }}</p><p>{{ farm.area_acres or 'Not set' }} acres</p></section>
+</div>
+
+{% elif active == 'Crop Management' %}
+<div class="module-layout">
+  <section class="card">
+    <h3>Add crop</h3>
+    <form method="post" action="{{ url_for('dashboard.module', slug='crop-management') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="g2">
+        <label>Crop name<input name="name" required maxlength="80"></label>
+        <label>Area (acres)<input name="area" type="number" min="0.1" step="0.1" required></label>
+        <label>Planting date<input name="planted" type="date" value="{{ today }}" required></label>
+        <label>Expected harvest<input name="harvest" type="date" required></label>
+        <label>Expected yield (quintals)<input name="yield" type="number" min="0" step="0.1" value="0"></label>
+        <label>Status<select name="status"><option>Seedling</option><option selected>Growing</option><option>Flowering</option><option>Ready</option></select></label>
+      </div>
+      <button class="btn" type="submit">Save crop</button>
+    </form>
+  </section>
+  <section class="card">
+    <h3>Active crops</h3>
+    {% for c in crops %}
+    <div class="record-row"><div class="record-icon">🌱</div><div class="record-main"><b>{{ c.name }}</b> <span class="tag">{{ c.status }}</span><small>{{ c.area_acres }} acres · Harvest {{ c.harvest_on.strftime('%d %b %Y') }}</small></div><form method="post" action="{{ url_for('dashboard.delete_crop', i=c.id) }}" class="inl"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm o" onclick="return confirm('Remove this crop?')">Delete</button></form></div>
+    {% else %}<div class="empty">No crops recorded. Add a crop to begin tracking.</div>{% endfor %}
+  </section>
+</div>
+
+{% elif active == 'Crop Calendar' %}
+<div class="module-layout">
+  <section class="card">
+    <h3>Schedule activity</h3>
+    <form method="post" action="{{ url_for('dashboard.module', slug='crop-calendar') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="g2">
+        <label>Type<select name="kind">{% for k,i in kind.items() %}<option value="{{ k }}">{{ i }} {{ k|capitalize }}</option>{% endfor %}</select></label>
+        <label>Date<input name="date" type="date" value="{{ today }}" required></label>
+      </div>
+      <label>Activity<input name="title" required maxlength="200"></label>
+      <label>State<select name="state"><option value="planned">Planned</option><option value="done">Completed</option></select></label>
+      <button class="btn" type="submit">Add to calendar</button>
+    </form>
+  </section>
+  <section class="card">
+    <h3>Chronological calendar</h3>
+    {% for item in items %}
+    <div class="record-row"><div class="record-icon">{{ kind[item.kind] }}</div><div class="record-main"><b>{{ item.title }}</b><small>{{ item.date.strftime('%d %b %Y') }} · {{ 'Completed' if item.done else 'Planned' }}</small></div>
+      {% if item.kind != 'harvest' %}{% for a in farm.activities %}{% if a.title == item.title and a.on_date == item.date %}<form method="post" action="{{ url_for('dashboard.delete_activity', i=a.id) }}" class="inl"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm o" aria-label="Delete activity">Delete</button></form>{% endif %}{% endfor %}{% endif %}
+    </div>
+    {% else %}<div class="empty">No calendar entries yet.</div>{% endfor %}
+  </section>
+</div>
+
+{% elif active == 'Soil Information' %}
+<div class="module-layout">
+  <section class="card"><h3>Add soil test</h3><form method="post" action="{{ url_for('dashboard.module', slug='soil-information') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="g2"><label>Test date<input name="tested" type="date" value="{{ today }}" required></label><label>Soil type<input name="soil_type" required maxlength="80" placeholder="Loamy"></label><label>pH<input name="ph" type="number" min="3" max="11" step="0.1" required></label><label>Organic matter (%)<input name="organic_matter" type="number" min="0" step="0.1" required></label><label>Nitrogen (kg/ha)<input name="nitrogen" type="number" min="0" step="0.1" required></label><label>Phosphorus (kg/ha)<input name="phosphorus" type="number" min="0" step="0.1" required></label><label>Potassium (kg/ha)<input name="potassium" type="number" min="0" step="0.1" required></label></div><label>Notes<textarea name="notes" maxlength="300"></textarea></label><button class="btn" type="submit">Save soil test</button></form></section>
+  <section class="card"><h3>Test history</h3>{% for r in soils %}<div class="record-row"><div class="record-icon">🪨</div><div class="record-main"><b>{{ r.soil_type }}</b><small>{{ r.tested_on.strftime('%d %b %Y') }} · pH {{ r.ph }} · N/P/K {{ r.nitrogen }}/{{ r.phosphorus }}/{{ r.potassium }}</small></div><form method="post" action="{{ url_for('dashboard.delete_soil', i=r.id) }}" class="inl"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm o">Delete</button></form></div>{% else %}<div class="empty">No soil tests recorded.</div>{% endfor %}</section>
+</div>
+
+{% elif active == 'Fertilizer Management' %}
+<div class="module-layout">
+  <section class="card"><h3>Record application</h3><form method="post" action="{{ url_for('dashboard.module', slug='fertilizer-management') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="g2"><label>Date<input name="applied" type="date" value="{{ today }}" required></label><label>Product name<input name="name" required maxlength="120"></label><label>Crop<input name="crop" required maxlength="80"></label><label>Quantity (kg)<input name="quantity" type="number" min="0.1" step="0.1" required></label><label>Method<input name="method" required maxlength="80" placeholder="Broadcast"></label></div><label>Notes<textarea name="notes" maxlength="300"></textarea></label><button class="btn" type="submit">Save application</button></form></section>
+  <section class="card"><h3>Application history</h3>{% for r in fertilizers %}<div class="record-row"><div class="record-icon">🧪</div><div class="record-main"><b>{{ r.name }} · {{ r.quantity_kg }} kg</b><small>{{ r.applied_on.strftime('%d %b %Y') }} · {{ r.crop }} · {{ r.method }}</small></div><form method="post" action="{{ url_for('dashboard.delete_fertilizer', i=r.id) }}" class="inl"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm o">Delete</button></form></div>{% else %}<div class="empty">No fertilizer applications recorded.</div>{% endfor %}</section>
+</div>
+
+{% elif active == 'Pest & Disease' %}
+<div class="module-layout">
+  <section class="card"><h3>Add observation</h3><form method="post" action="{{ url_for('dashboard.module', slug='pest-disease') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="g2"><label>Date<input name="observed" type="date" value="{{ today }}" required></label><label>Crop<input name="crop" required maxlength="80"></label><label>Pest or disease<input name="pest_disease" required maxlength="120"></label><label>Severity<select name="severity"><option>Low</option><option selected>Moderate</option><option>High</option></select></label><label>Status<select name="status"><option>Monitoring</option><option>In treatment</option><option>Resolved</option></select></label></div><label>Recommended treatment<input name="treatment" required maxlength="200"></label><button class="btn" type="submit">Save record</button></form></section>
+  <section class="card"><h3>Observation log</h3>{% for r in pests %}<div class="record-row"><div class="record-icon">🐛</div><div class="record-main"><b>{{ r.pest_disease }} · {{ r.crop }}</b><small>{{ r.observed_on.strftime('%d %b %Y') }} · {{ r.severity }} · {{ r.status }}</small><small>{{ r.treatment }}</small></div><form method="post" action="{{ url_for('dashboard.delete_pest', i=r.id) }}" class="inl"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm o">Delete</button></form></div>{% else %}<div class="empty">No pests or diseases recorded.</div>{% endfor %}</section>
+</div>
+
+{% elif active == 'Weather' %}
+<div class="demo-banner">Demonstration forecast only — not connected to a live weather service.</div>
+<div class="forecast-grid">{% for d in forecast %}<section class="card forecast"><small class="lab">{{ d.day }}</small><div class="forecast-icon">{{ d.icon }}</div><b>{{ d.high }}° <span style="color:var(--mu)">{{ d.low }}°</span></b><p>{{ d.detail }}</p><small>Rain chance {{ d.rain }}%</small></section>{% endfor %}</div>
+
+{% elif active == 'Irrigation' %}
+<div class="module-layout">
+  <section class="card"><h3>Record irrigation</h3><form method="post" action="{{ url_for('dashboard.module', slug='irrigation') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="g2"><label>Date<input name="irrigated" type="date" value="{{ today }}" required></label><label>Crop<input name="crop" required maxlength="80"></label><label>Method<input name="method" required maxlength="80" placeholder="Drip"></label><label>Water (mm)<input name="water" type="number" min="0.1" step="0.1" required></label><label>Duration (minutes)<input name="duration" type="number" min="0" step="1"></label></div><label>Notes<textarea name="notes" maxlength="300"></textarea></label><button class="btn" type="submit">Save irrigation</button></form></section>
+  <section class="card"><h3>Irrigation history</h3>{% for r in irrigations %}<div class="record-row"><div class="record-icon">💧</div><div class="record-main"><b>{{ r.crop }} · {{ r.water_mm }} mm</b><small>{{ r.irrigated_on.strftime('%d %b %Y') }} · {{ r.method }}{% if r.duration_minutes %} · {{ r.duration_minutes }} min{% endif %}</small></div><form method="post" action="{{ url_for('dashboard.delete_irrigation', i=r.id) }}" class="inl"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm o">Delete</button></form></div>{% else %}<div class="empty">No irrigation records.</div>{% endfor %}</section>
+</div>
+
+{% elif active == 'Inventory' %}
+<div class="module-layout">
+  <section class="card"><h3>Add stock</h3><form method="post" action="{{ url_for('dashboard.module', slug='inventory') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="g2"><label>Item name<input name="name" required maxlength="120"></label><label>Category<input name="category" required maxlength="60"></label><label>Quantity<input name="quantity" type="number" min="0" step="0.1" required></label><label>Unit<input name="unit" required maxlength="30" placeholder="bags"></label><label>Reorder level<input name="reorder" type="number" min="0" step="0.1" value="0"></label></div><label>Notes<textarea name="notes" maxlength="300"></textarea></label><button class="btn" type="submit">Save item</button></form></section>
+  <section class="card"><h3>Stock list</h3>{% for r in inventory %}<div class="record-row"><div class="record-icon">{% if r.quantity <= r.reorder_level %}⚠️{% else %}📦{% endif %}</div><div class="record-main"><b>{{ r.name }}</b><small>{{ r.quantity }} {{ r.unit }} · {{ r.category }} · reorder at {{ r.reorder_level }} {{ r.unit }}</small></div><form method="post" action="{{ url_for('dashboard.delete_inventory', i=r.id) }}" class="inl"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm o">Delete</button></form></div>{% else %}<div class="empty">Inventory is empty.</div>{% endfor %}</section>
+</div>
+
+{% elif active == 'Expenses' %}
+<div class="module-layout">
+  <section class="card"><h3>Add expense</h3><form method="post" action="{{ url_for('dashboard.module', slug='expenses') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="g2"><label>Date<input name="date" type="date" value="{{ today }}" required></label><label>Category<input name="category" required maxlength="60" placeholder="Seeds"></label><label>Amount (₹)<input name="amount" type="number" min="0.01" step="0.01" required></label></div><button class="btn" type="submit">Save expense</button></form></section>
+  <section class="card"><h3>Expense history</h3>{% for r in expenses %}<div class="record-row"><div class="record-icon">₹</div><div class="record-main"><b>{{ r.category }}</b><small>{{ r.on_date.strftime('%d %b %Y') }}</small></div><b>₹{{ '{:,.0f}'.format(r.amount) }}</b><form method="post" action="{{ url_for('dashboard.delete_expense', i=r.id) }}" class="inl"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm o">Delete</button></form></div>{% else %}<div class="empty">No expenses recorded.</div>{% endfor %}</section>
+</div>
+
+{% elif active == 'Market Prices' %}
+<form method="get" class="module-search"><input type="search" name="q" value="{{ market_query }}" placeholder="Search crop or market" aria-label="Search market prices"><button class="btn" type="submit">Filter</button>{% if market_query %}<a class="btn o" href="{{ url_for('dashboard.module', slug='market-prices') }}">Clear</a>{% endif %}</form>
+<div class="price-list"><div class="price-head"><b>Crop</b><b>Market</b><b>Indicative price</b><b>Trend</b></div>{% for p in prices %}<div class="price-row"><div><span class="record-icon">🌾</span><b>{{ p.crop }}</b></div><div>{{ p.market }}</div><b>₹{{ '{:,}'.format(p.price) }} <small>{{ p.unit }}</small></b><span class="tag {{ 'w' if not p.up }}">{{ p.trend }}</span></div>{% else %}<div class="empty">No market prices match this filter.</div>{% endfor %}</div><p class="lab">Indicative demonstration prices — verify locally before selling.</p>
+
+{% elif active == 'Sales' %}
+<div class="module-layout">
+  <section class="card"><h3>Record sale</h3><form method="post" action="{{ url_for('dashboard.module', slug='sales') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="g2"><label>Sale date<input name="sold" type="date" value="{{ today }}" required></label><label>Crop<input name="crop" required maxlength="80"></label><label>Quantity (quintals)<input name="quantity" type="number" min="0.01" step="0.01" required></label><label>Price per quintal (₹)<input name="price" type="number" min="0" step="1" required></label><label>Buyer<input name="buyer" required maxlength="120"></label><label>Status<select name="status"><option>Completed</option><option>Pending</option><option>Cancelled</option></select></label></div><button class="btn" type="submit">Save sale</button></form></section>
+  <section class="card"><h3>Sales history</h3>{% for r in sales %}<div class="record-row"><div class="record-icon">🧾</div><div class="record-main"><b>{{ r.crop }} · {{ r.quantity_q }} quintals</b><small>{{ r.sold_on.strftime('%d %b %Y') }} · {{ r.buyer }} · {{ r.status }}</small></div><b>₹{{ '{:,.0f}'.format(r.total) }}</b><form method="post" action="{{ url_for('dashboard.delete_sale', i=r.id) }}" class="inl"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm o">Delete</button></form></div>{% else %}<div class="empty">No sales recorded.</div>{% endfor %}</section>
+</div>
+
+{% elif active == 'AI Recommendations' %}
+<div class="demo-banner">Rule-based farm guidance — practical recommendations derived from your records, not a live AI or agronomist service.</div>
+<div class="recommendations">{% for r in recommendations %}<section class="card recommendation"><div class="record-icon">{{ r.icon }}</div><div><span class="tag {{ 'w' if r.priority in ('High','Moderate') }}">{{ r.priority }} priority</span><h3>{{ r.title }}</h3><p>{{ r.text }}</p></div></section>{% endfor %}</div>
+
+{% elif active == 'Reports' %}
+<div class="g4 kg report-cards">
+  <div class="card kp"><div class="ic">🌱</div><div class="v">{{ summary.crop_count }}</div><div class="l">Crops</div></div>
+  <div class="card kp"><div class="ic">🌾</div><div class="v">{{ '%g'|format(summary.cultivated_area) }}</div><div class="l">Cultivated acres</div></div>
+  <div class="card kp"><div class="ic">₹</div><div class="v">₹{{ '{:,.0f}'.format(summary.month_expenses) }}</div><div class="l">Expenses this month</div></div>
+  <div class="card kp"><div class="ic">🧾</div><div class="v">₹{{ '{:,.0f}'.format(summary.month_sales) }}</div><div class="l">Sales this month</div></div>
+</div>
+<div class="dg" style="margin-top:18px"><section class="card c8"><h3>Farm snapshot</h3><div class="g2"><p><b>{{ '%g'|format(summary.expected_yield) }} quintals</b><br><small>Expected crop yield</small></p><p><b>{{ summary.open_activities }}</b><br><small>Open activities</small></p><p><b>{{ summary.low_inventory }}</b><br><small>Inventory items to restock</small></p><p><b>{{ crops|length }}</b><br><small>Recorded crop varieties</small></p></div></section><section class="card c4"><h3>Export</h3><p>Download your crops, expenses and sales as a CSV file.</p><a class="btn" href="{{ url_for('dashboard.reports_csv') }}">Download CSV</a></section></div>
+
+{% elif active == 'Settings' %}
+<section class="card settings-card"><h3>Account and farm settings</h3><form method="post" action="{{ url_for('dashboard.module', slug='settings') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="g2"><label>Full name<input name="name" required maxlength="120" value="{{ user.name }}"></label><label>Phone<input name="phone" required maxlength="20" value="{{ user.phone }}"></label><label>Email<input value="{{ user.email }}" disabled></label><label>Farm name<input name="farm_name" required maxlength="160" value="{{ farm.name }}"></label><label>Location<input name="location" required maxlength="160" value="{{ farm.location }}"></label></div><h3 style="margin-top:20px">Change password</h3><div class="g2"><label>New password<input name="password" type="password" minlength="8" placeholder="Leave blank to keep current"></label><label>Confirm password<input name="confirm" type="password" minlength="8"></label></div><button class="btn" type="submit">Save settings</button></form></section>
+{% endif %}
+{% endblock %}

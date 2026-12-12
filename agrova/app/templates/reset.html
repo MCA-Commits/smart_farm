@@ -1,0 +1,4 @@
+{% extends 'auth_base.html' %}{% from 'macros.html' import pwfield %}{% block title %}Reset password – Agrova{% endblock %}
+{% block form %}<h1 style="margin-top:22px;font-size:2rem">Choose a new password</h1>
+<form method="post" id="fm" data-kind="reset" novalidate><input type="hidden" name="csrf_token" value="{{ csrf_token }}">{{ pwfield('password','New password',errors.get('password'),'new-password') }}<div class="meter"><i id="mt"></i></div><div class="er" id="ml" style="color:var(--mu)"></div>{{ pwfield('confirm','Confirm password',errors.get('confirm'),'new-password') }}
+<button class="btn" id="sb" style="width:100%;margin-top:8px" data-label="Update password">Update password</button></form>{% endblock %}

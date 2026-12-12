@@ -1,0 +1,6 @@
+{% from 'macros.html' import logo %}
+<footer id="contact"><div class="wrap"><div class="g4" style="grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:28px"><div>{{ logo(true) }}<p style="margin-top:10px"><b style="color:#fff">About Agrova</b><br>Agrova helps farmers plan, record and improve every season.</p></div>
+<div><h3>Quick Links</h3><a href="{{ url_for('home.index') }}">Home</a><a href="{{ url_for('auth.login') }}">Login</a><a href="{{ url_for('auth.register') }}">Create account</a></div>
+<div><h3>Features</h3><a href="{{ url_for('home.index') }}#features">Farm management</a><a href="{{ url_for('home.index') }}#features">Crop monitoring</a><a href="{{ url_for('home.index') }}#features">Inventory</a></div>
+<div><h3>Contact</h3><a href="mailto:hello@agrova.example">hello@agrova.example</a><p style="margin:0 0 10px">Tamil Nadu, India</p><div class="soc"><a href="#" data-soon aria-label="Facebook">f</a><a href="#" data-soon aria-label="Instagram">in</a><a href="#" data-soon aria-label="X">x</a></div></div></div>
+<p style="text-align:center;font-size:.85rem;margin:28px 0 0">© 2026 Agrova. All rights reserved.</p></div></footer>

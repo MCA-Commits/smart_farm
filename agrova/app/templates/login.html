@@ -1,0 +1,7 @@
+{% extends 'auth_base.html' %}{% from 'macros.html' import field, pwfield %}{% block title %}Log in – Agrova{% endblock %}
+{% block form %}<h1 style="margin-top:22px;font-size:2rem">Welcome Back</h1><p style="color:var(--mu)">Log in to open your farm dashboard.</p>
+<form method="post" id="fm" data-kind="login" novalidate><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{{ field('email','Email','email',form.get('email',''),errors.get('email'),'email') }}{{ pwfield('password','Password',errors.get('password')) }}
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><label class="ck" style="margin:12px 0"><input type="checkbox" name="remember" {{ 'checked' if form.get('remember') }}>Remember me</label><a href="{{ url_for('auth.forgot') }}">Forgot password?</a></div>
+<button class="btn" id="sb" style="width:100%" data-label="Login">Login</button></form>
+<p style="margin-top:18px;text-align:center">New to Agrova? <a href="{{ url_for('auth.register') }}">Create an account</a></p>{% endblock %}

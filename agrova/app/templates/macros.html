@@ -1,0 +1,8 @@
+{% macro logo(light=false) %}<a class="logo" href="{{ url_for('home.index') }}"{% if light %} style="color:#fff"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z"/></svg>Agrova</a>{% endmacro %}
+{% macro field(id, label, type='text', value='', err='', ac='off', ph='') %}
+<label for="{{ id }}">{{ label }}</label><input id="{{ id }}" name="{{ id }}" type="{{ type }}" value="{{ value }}" autocomplete="{{ ac }}" placeholder="{{ ph }}" class="{{ 'bad' if err }}">
+<div class="er" id="e-{{ id }}">{{ err or "" }}</div>{% endmacro %}
+{% macro pwfield(id, label, err='', ac='current-password') %}
+<label for="{{ id }}">{{ label }}</label><div class="pw"><input id="{{ id }}" name="{{ id }}" type="password" autocomplete="{{ ac }}" class="{{ 'bad' if err }}"><button type="button" data-eye="{{ id }}" aria-label="Show or hide password">Show</button></div>
+<div class="er" id="e-{{ id }}">{{ err or "" }}</div>{% endmacro %}
+{% macro leaf(cls='fl', style='') %}<svg class="{{ cls }}" style="{{ style }}" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z"/></svg>{% endmacro %}

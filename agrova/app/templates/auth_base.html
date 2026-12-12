@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% from 'macros.html' import logo %}
+{% block body %}<div class="auth"><div class="f">{{ logo() }}{% block form %}{% endblock %}<p style="text-align:center;margin-top:8px"><a href="{{ url_for('home.index') }}">← Back to home</a></p></div>
+<div class="v"><svg class="bg" viewBox="0 0 400 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="300" cy="120" r="50" fill="#A3D977" opacity=".35"/><path d="M0 380q100-60 200-20t200-30v270H0z" fill="#2E7D46"/><path d="M0 450q120-50 220-10t180-20v180H0z" fill="#4CAF50" opacity=".7"/><g stroke="#1B5E35" stroke-width="3" opacity=".5" fill="none"><path d="M0 500q200-40 400 0M0 550q200-30 400 0"/></g></svg>
+<blockquote>{% block quote %}The best time to plant was the last season. The next best is today.{% endblock %}</blockquote><small>Agrova · Smart Agriculture Management</small></div></div>{% endblock %}

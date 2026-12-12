@@ -1,0 +1,11 @@
+{% extends 'auth_base.html' %}{% from 'macros.html' import field, pwfield %}{% block title %}Create account – Agrova{% endblock %}
+{% block quote %}Every good harvest begins with one well-kept record.{% endblock %}
+{% block form %}<h1 style="margin-top:22px;font-size:2rem">Create your account</h1><p style="color:var(--mu)">Set up Agrova in under a minute.</p>
+<form method="post" id="fm" data-kind="register" novalidate><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{{ field('name','Full name','text',form.get('name',''),errors.get('name'),'name') }}{{ field('email','Email address','email',form.get('email',''),errors.get('email'),'email') }}
+{{ field('phone','Phone number','tel',form.get('phone',''),errors.get('phone'),'tel','10-digit mobile number') }}{{ pwfield('password','Password',errors.get('password'),'new-password') }}
+<div class="meter"><i id="mt"></i></div><div class="er" id="ml" style="color:var(--mu)"></div>{{ pwfield('confirm','Confirm password',errors.get('confirm'),'new-password') }}
+{{ field('farm','Farm name (optional)','text',form.get('farm',''),'','organization') }}{{ field('location','Farm location','text',form.get('location',''),errors.get('location'),'address-level2','Village, District') }}
+<label class="ck"><input type="checkbox" name="terms" id="terms" {{ 'checked' if form.get('terms') }}>I agree to the Terms and Conditions</label><div class="er" id="e-terms">{{ errors.get('terms','') }}</div>
+<button class="btn" id="sb" style="width:100%" data-label="Create Account">Create Account</button></form>
+<p style="margin-top:18px;text-align:center">Already have an account? <a href="{{ url_for('auth.login') }}">Login</a></p>{% endblock %}

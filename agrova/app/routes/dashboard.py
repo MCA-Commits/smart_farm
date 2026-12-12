@@ -1,0 +1,454 @@
+import math, csv, io, re
+from datetime import date, datetime, timedelta
+from flask import Blueprint, render_template, request, redirect, url_for, flash, g, abort, Response
+from ..extensions import db
+from ..models import (Crop, Activity, Expense, SoilRecord, FertilizerRecord,
+                      PestDiseaseRecord, IrrigationRecord, InventoryItem, Sale)
+from .auth import login_required, pw_error
+
+bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
+MODULES = [("Farm Profile", "🏡"), ("Crop Management", "🌱"), ("Crop Calendar", "📅"), ("Soil Information", "🪨"), ("Fertilizer Management", "🧪"),
+           ("Pest & Disease", "🐛"), ("Weather", "⛅"), ("Irrigation", "💧"), ("Inventory", "📦"), ("Expenses", "₹"), ("Market Prices", "📈"),
+           ("Sales", "🧾"), ("AI Recommendations", "✨"), ("Reports", "📊"), ("Settings", "⚙️")]
+SLUGS = {m.lower().replace(" & ", "-").replace(" ", "-"): (m, i) for m, i in MODULES}
+ICONS = {"paddy": "🌾", "rice": "🌾", "wheat": "🌾", "tomato": "🍅", "banana": "🍌", "turmeric": "🪴", "maize": "🌽", "corn": "🌽", "potato": "🥔",
+         "chilli": "🌶️", "onion": "🧅", "coconut": "🥥", "mango": "🥭", "sugarcane": "🎋", "cotton": "☁️"}
+KIND = {"irrigation": "💧", "fertilizer": "🧪", "planting": "🌱", "harvest": "🧺", "inspection": "🔍"}
+
+def farm(): return g.user.profile.farm
+def pdate(s):
+    try: return datetime.strptime(s, "%Y-%m-%d").date()
+    except (ValueError, TypeError): return None
+
+def finite_float(value, minimum=None, maximum=None):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    if minimum is not None and number < minimum:
+        return None
+    if maximum is not None and number > maximum:
+        return None
+    return number
+
+@bp.route("/")
+@login_required
+def index():
+    f, t = farm(), date.today()
+    crops = f.crops
+    recent = sorted([a for a in f.activities if a.done], key=lambda a: a.on_date, reverse=True)[:6]
+    upcoming = sorted([a for a in f.activities if not a.done], key=lambda a: a.on_date)[:6]
+    month_exp = [e for e in f.expenses if (e.on_date.year, e.on_date.month) == (t.year, t.month)]
+    cats = {}
+    for e in month_exp: cats[e.category] = cats.get(e.category, 0) + e.amount
+    harv = {}
+    for c in crops: k = c.harvest_on.strftime("%b %Y"); harv[k] = harv.get(k, 0) + (c.expected_yield_q or 0)
+    hh = sorted(((datetime.strptime(k, "%b %Y"), k, v) for k, v in harv.items()))
+    data = {"crops": {"labels": [c.name for c in crops], "values": [c.area_acres for c in crops]}, "expenses": {"labels": list(cats), "values": list(cats.values())},
+            "harvest": {"labels": [k for _, k, _ in hh], "values": [v for _, _, v in hh]}}
+    h = datetime.now().hour
+    return render_template("dashboard.html", active="Dashboard", farm=f, crops=crops, recent=recent, upcoming=upcoming, icons=ICONS, kind=KIND,
+        greeting="Morning" if h < 12 else "Afternoon" if h < 17 else "Evening", today=t.isoformat(), data=data,
+        total_area=f.area_acres, cultivated=sum(c.area_acres for c in crops), est=sum(c.expected_yield_q or 0 for c in crops),
+        month_total=sum(cats.values()), soon=[a for a in upcoming if a.on_date <= t + timedelta(days=7)])
+
+@bp.route("/<slug>", methods=["GET", "POST"])
+@login_required
+def module(slug):
+    if slug not in SLUGS: abort(404)
+    f, active = farm(), SLUGS[slug][0]
+    if request.method == "POST":
+        if slug == "farm-profile":
+            return update_farm_profile()
+        if slug in ("crop-management", "crops"):
+            return add_crop()
+        if slug == "crop-calendar":
+            return add_activity()
+        if slug == "soil-information":
+            return add_soil()
+        if slug == "fertilizer-management":
+            return add_fertilizer()
+        if slug in ("pest-disease", "pest-&-disease"):
+            return add_pest()
+        if slug == "irrigation":
+            return add_irrigation()
+        if slug == "inventory":
+            return add_inventory()
+        if slug == "expenses":
+            return add_expense()
+        if slug == "sales":
+            return add_sale()
+        if slug == "settings":
+            return update_settings()
+        flash("This module does not accept manual entries.", "error")
+        return redirect(url_for("dashboard.module", slug=slug))
+
+    if slug == "crop-calendar":
+        items = [{"date": a.on_date, "title": a.title, "kind": a.kind, "done": a.done}
+                 for a in f.activities]
+        items += [{"date": c.harvest_on, "title": f"Harvest {c.name}", "kind": "harvest", "done": c.harvest_on <= date.today()}
+                  for c in f.crops]
+        items.sort(key=lambda x: x["date"])
+    else:
+        items = []
+    context = {
+        "active": active, "farm": f, "items": items,
+        "soils": f.soils, "fertilizers": f.fertilizers, "pests": f.pests,
+        "irrigations": f.irrigations, "inventory": f.inventory,
+        "expenses": sorted(f.expenses, key=lambda e: e.on_date, reverse=True),
+        "sales": f.sales, "crops": f.crops,
+        "kind": KIND, "today": date.today().isoformat(),
+    }
+    if slug == "weather":
+        context["forecast"] = [
+            {"day": "Today", "icon": "⛅", "high": 31, "low": 23, "rain": 20, "detail": "Partly cloudy"},
+            {"day": "Tomorrow", "icon": "🌦️", "high": 29, "low": 22, "rain": 65, "detail": "Scattered showers"},
+            {"day": "Thu", "icon": "🌧️", "high": 27, "low": 21, "rain": 80, "detail": "Rain likely"},
+            {"day": "Fri", "icon": "🌤️", "high": 30, "low": 22, "rain": 30, "detail": "Mostly sunny"},
+            {"day": "Sat", "icon": "☀️", "high": 33, "low": 24, "rain": 10, "detail": "Clear"},
+        ]
+    if slug == "market-prices":
+        prices = [
+            {"crop": "Paddy", "market": "Erode Regulated Market", "price": 2450, "unit": "₹/quintal", "trend": "+2.4%", "up": True},
+            {"crop": "Tomato", "market": "Coimbatore", "price": 3100, "unit": "₹/quintal", "trend": "-1.8%", "up": False},
+            {"crop": "Banana", "market": "Pollachi", "price": 2200, "unit": "₹/quintal", "trend": "+0.8%", "up": True},
+            {"crop": "Turmeric", "market": "Sathyamangalam", "price": 14500, "unit": "₹/quintal", "trend": "+3.1%", "up": True},
+            {"crop": "Coconut", "market": "Coimbatore", "price": 38, "unit": "₹/piece", "trend": "-0.5%", "up": False},
+        ]
+        query = request.args.get("q", "").strip().lower()
+        if query:
+            prices = [p for p in prices if query in p["crop"].lower() or query in p["market"].lower()]
+        context["prices"], context["market_query"] = prices, request.args.get("q", "")
+    if slug == "ai-recommendations":
+        context["recommendations"] = build_recommendations(f)
+    if slug == "reports":
+        context["summary"] = build_report_summary(f)
+    return render_template("module.html", **context)
+
+@bp.route("/crops", methods=["POST"])
+@login_required
+def add_crop():
+    n, f = request.form.get("name", "").strip(), request.form
+    a = finite_float(f.get("area"), minimum=0.000001)
+    y = finite_float(f.get("yield") or 0, minimum=0)
+    p, h = pdate(f.get("planted")), pdate(f.get("harvest"))
+    if not n or a is None or y is None or not p or not h or h <= p:
+        flash("Could not add the crop. Check the name, area (above 0) and that harvest is after planting.", "error")
+    else:
+        farm().crops.append(Crop(name=n[:80], area_acres=a, planted_on=p, harvest_on=h, expected_yield_q=y, status=f.get("status", "Growing")))
+        db.session.commit(); flash(f"{n} added to your farm.", "ok")
+    if request.path.endswith("/crop-management"):
+        return redirect(url_for("dashboard.module", slug="crop-management"))
+    return redirect(url_for("dashboard.index"))
+
+@bp.route("/activities", methods=["POST"])
+@login_required
+def add_activity():
+    f = request.form; d, k, ti = pdate(f.get("date")), f.get("kind"), f.get("title", "").strip()
+    if k not in KIND or not ti or not d: flash("Could not add the activity. Choose a type, describe it and pick a date.", "error")
+    else:
+        farm().activities.append(Activity(kind=k, title=ti[:200], on_date=d, done=f.get("state") == "done")); db.session.commit(); flash("Activity added.", "ok")
+    if request.path.endswith("/crop-calendar"):
+        return redirect(url_for("dashboard.module", slug="crop-calendar"))
+    return redirect(url_for("dashboard.index"))
+
+@bp.route("/activities/<int:i>/done", methods=["POST"])
+@login_required
+def done(i):
+    a = Activity.query.filter_by(id=i, farm_id=farm().id).first_or_404(); a.done = True; a.on_date = date.today() if a.on_date > date.today() else a.on_date
+    db.session.commit(); flash("Marked as done.", "ok"); return redirect(url_for("dashboard.index"))
+
+@bp.route("/crops/<int:i>/delete", methods=["POST"])
+@login_required
+def delete_crop(i):
+    c = Crop.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    db.session.delete(c); db.session.commit()
+    flash("Crop removed.", "ok")
+    return redirect(url_for("dashboard.module", slug="crop-management"))
+
+@bp.route("/activities/<int:i>/delete", methods=["POST"])
+@login_required
+def delete_activity(i):
+    a = Activity.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    db.session.delete(a); db.session.commit()
+    flash("Activity removed.", "ok")
+    return redirect(url_for("dashboard.module", slug="crop-calendar"))
+
+@bp.route("/soil/<int:i>/delete", methods=["POST"])
+@login_required
+def delete_soil(i):
+    r = SoilRecord.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    db.session.delete(r); db.session.commit(); flash("Soil record removed.", "ok")
+    return redirect(url_for("dashboard.module", slug="soil-information"))
+
+@bp.route("/fertilizers/<int:i>/delete", methods=["POST"])
+@login_required
+def delete_fertilizer(i):
+    r = FertilizerRecord.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    db.session.delete(r); db.session.commit(); flash("Fertilizer record removed.", "ok")
+    return redirect(url_for("dashboard.module", slug="fertilizer-management"))
+
+@bp.route("/pests/<int:i>/delete", methods=["POST"])
+@login_required
+def delete_pest(i):
+    r = PestDiseaseRecord.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    db.session.delete(r); db.session.commit(); flash("Pest or disease record removed.", "ok")
+    return redirect(url_for("dashboard.module", slug="pest-disease"))
+
+@bp.route("/irrigation/<int:i>/delete", methods=["POST"])
+@login_required
+def delete_irrigation(i):
+    r = IrrigationRecord.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    db.session.delete(r); db.session.commit(); flash("Irrigation record removed.", "ok")
+    return redirect(url_for("dashboard.module", slug="irrigation"))
+
+@bp.route("/inventory/<int:i>/delete", methods=["POST"])
+@login_required
+def delete_inventory(i):
+    r = InventoryItem.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    db.session.delete(r); db.session.commit(); flash("Inventory item removed.", "ok")
+    return redirect(url_for("dashboard.module", slug="inventory"))
+
+@bp.route("/expenses/<int:i>/delete", methods=["POST"])
+@login_required
+def delete_expense(i):
+    r = Expense.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    db.session.delete(r); db.session.commit(); flash("Expense removed.", "ok")
+    return redirect(url_for("dashboard.module", slug="expenses"))
+
+@bp.route("/sales/<int:i>/delete", methods=["POST"])
+@login_required
+def delete_sale(i):
+    r = Sale.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    db.session.delete(r); db.session.commit(); flash("Sale removed.", "ok")
+    return redirect(url_for("dashboard.module", slug="sales"))
+
+@bp.route("/sample/clear", methods=["POST"])
+@login_required
+def clear_sample():
+    f = farm()
+    for M in (Crop, Activity, Expense, SoilRecord, FertilizerRecord,
+              PestDiseaseRecord, IrrigationRecord, InventoryItem, Sale):
+        M.query.filter_by(farm_id=f.id, sample=True).delete()
+    f.has_sample_data = False; f.area_acres = None; db.session.commit()
+    flash("Sample data cleared. Your farm is ready for your own records.", "ok"); return redirect(url_for("dashboard.index"))
+
+def update_farm_profile():
+    f, form = farm(), request.form
+    name = form.get("name", "").strip()
+    location = form.get("location", "").strip()
+    area = finite_float(form.get("area"), minimum=0)
+    if len(name) < 2 or not location or area is None:
+        flash("Could not save the farm profile. Enter a name, location and a valid area.", "error")
+    else:
+        f.name, f.location, f.area_acres = name[:160], location[:160], area
+        f.profile.location = location[:160]
+        db.session.commit()
+        flash("Farm profile updated.", "ok")
+    return redirect(url_for("dashboard.module", slug="farm-profile"))
+
+def add_soil():
+    form = request.form
+    tested = pdate(form.get("tested"))
+    soil_type = form.get("soil_type", "").strip()
+    ph = finite_float(form.get("ph"), 3, 11)
+    nitrogen = finite_float(form.get("nitrogen"), 0)
+    phosphorus = finite_float(form.get("phosphorus"), 0)
+    potassium = finite_float(form.get("potassium"), 0)
+    organic = finite_float(form.get("organic_matter"), 0)
+    if not tested or not soil_type or ph is None or nitrogen is None or phosphorus is None or potassium is None or organic is None:
+        flash("Could not add soil information. Complete the test date, soil type and nutrient values.", "error")
+    else:
+        farm().soils.append(SoilRecord(tested_on=tested, soil_type=soil_type[:80], ph=ph,
+                                       nitrogen=nitrogen, phosphorus=phosphorus, potassium=potassium,
+                                       organic_matter=organic, notes=form.get("notes", "").strip()[:300]))
+        db.session.commit(); flash("Soil test record added.", "ok")
+    return redirect(url_for("dashboard.module", slug="soil-information"))
+
+def add_fertilizer():
+    form = request.form
+    applied = pdate(form.get("applied"))
+    name = form.get("name", "").strip()
+    crop = form.get("crop", "").strip()
+    quantity = finite_float(form.get("quantity"), 0.0001)
+    method = form.get("method", "").strip()
+    if not applied or not name or not crop or quantity is None or not method:
+        flash("Could not add fertilizer application. Complete all required fields.", "error")
+    else:
+        farm().fertilizers.append(FertilizerRecord(applied_on=applied, name=name[:120],
+                                                   quantity_kg=quantity, crop=crop[:80], method=method[:80],
+                                                   notes=form.get("notes", "").strip()[:300]))
+        db.session.commit(); flash("Fertilizer application recorded.", "ok")
+    return redirect(url_for("dashboard.module", slug="fertilizer-management"))
+
+def add_pest():
+    form = request.form
+    observed = pdate(form.get("observed"))
+    crop = form.get("crop", "").strip()
+    pest = form.get("pest_disease", "").strip()
+    severity = form.get("severity", "").strip()
+    treatment = form.get("treatment", "").strip()
+    status = form.get("status", "Monitoring").strip()
+    if not observed or not crop or not pest or severity not in ("Low", "Moderate", "High") or not treatment:
+        flash("Could not add the pest or disease record. Complete the required fields.", "error")
+    else:
+        farm().pests.append(PestDiseaseRecord(observed_on=observed, crop=crop[:80],
+                                             pest_disease=pest[:120], severity=severity,
+                                             treatment=treatment[:200], status=status[:20] or "Monitoring"))
+        db.session.commit(); flash("Pest or disease record added.", "ok")
+    return redirect(url_for("dashboard.module", slug="pest-disease"))
+
+def add_irrigation():
+    form = request.form
+    irrigated = pdate(form.get("irrigated"))
+    crop = form.get("crop", "").strip()
+    method = form.get("method", "").strip()
+    water = finite_float(form.get("water"), 0.1)
+    duration = None
+    try:
+        duration = int(form.get("duration") or 0)
+    except (TypeError, ValueError):
+        duration = 0
+    if not irrigated or not crop or not method or water is None or duration < 0:
+        flash("Could not add irrigation. Complete the date, crop, method and water amount.", "error")
+    else:
+        farm().irrigations.append(IrrigationRecord(irrigated_on=irrigated, crop=crop[:80],
+                                                  method=method[:80], water_mm=water,
+                                                  duration_minutes=duration or None,
+                                                  notes=form.get("notes", "").strip()[:300]))
+        db.session.commit(); flash("Irrigation record added.", "ok")
+    return redirect(url_for("dashboard.module", slug="irrigation"))
+
+def add_inventory():
+    form = request.form
+    name = form.get("name", "").strip()
+    category = form.get("category", "").strip()
+    quantity = finite_float(form.get("quantity"), 0)
+    unit = form.get("unit", "").strip()
+    reorder = finite_float(form.get("reorder") or 0, 0)
+    if not name or not category or quantity is None or not unit or reorder is None:
+        flash("Could not add inventory. Enter a name, category, quantity and unit.", "error")
+    else:
+        farm().inventory.append(InventoryItem(name=name[:120], category=category[:60],
+                                              quantity=quantity, unit=unit[:30],
+                                              reorder_level=reorder,
+                                              notes=form.get("notes", "").strip()[:300]))
+        db.session.commit(); flash("Inventory item saved.", "ok")
+    return redirect(url_for("dashboard.module", slug="inventory"))
+
+def add_expense():
+    form = request.form
+    category = form.get("category", "").strip()
+    amount = finite_float(form.get("amount"), 0.01)
+    on_date = pdate(form.get("date"))
+    if not category or amount is None or not on_date:
+        flash("Could not add expense. Complete the category, valid amount and date.", "error")
+    else:
+        farm().expenses.append(Expense(category=category[:60], amount=amount, on_date=on_date))
+        db.session.commit(); flash("Expense added.", "ok")
+    return redirect(url_for("dashboard.module", slug="expenses"))
+
+def add_sale():
+    form = request.form
+    sold = pdate(form.get("sold"))
+    crop = form.get("crop", "").strip()
+    quantity = finite_float(form.get("quantity"), 0.0001)
+    price = finite_float(form.get("price"), 0)
+    buyer = form.get("buyer", "").strip()
+    status = form.get("status", "Completed").strip()
+    if not sold or not crop or quantity is None or price is None or not buyer:
+        flash("Could not add sale. Complete crop, quantity, price and buyer.", "error")
+    else:
+        farm().sales.append(Sale(sold_on=sold, crop=crop[:80], quantity_q=quantity,
+                                 price_per_q=price, buyer=buyer[:120], status=status[:20] or "Completed"))
+        db.session.commit(); flash("Sale recorded.", "ok")
+    return redirect(url_for("dashboard.module", slug="sales"))
+
+def update_settings():
+    form = request.form
+    u = g.user
+    name = form.get("name", "").strip()
+    phone = re.sub(r"[\s-]", "", form.get("phone", "").strip())
+    location = form.get("location", "").strip()
+    farm_name = form.get("farm_name", "").strip()
+    password = form.get("password", "")
+    confirm = form.get("confirm", "")
+    if len(name) < 2 or not re.fullmatch(r"\+?\d{10,14}", phone) or not location or len(farm_name) < 2:
+        flash("Could not save settings. Check name, phone, location and farm name.", "error")
+    elif password and (pw_error(password) or password != confirm):
+        flash("Could not update password. Use 8+ characters with upper/lowercase letters and a number, and confirm it correctly.", "error")
+    else:
+        u.name, u.phone = name[:120], phone
+        u.profile.location = location[:160]
+        farm().name, farm().location = farm_name[:160], location[:160]
+        if password:
+            u.set_password(password)
+        db.session.commit()
+        flash("Settings updated.", "ok")
+    return redirect(url_for("dashboard.module", slug="settings"))
+
+def build_recommendations(f):
+    recs = []
+    paddy = [c for c in f.crops if c.name.lower() in ("paddy", "rice")]
+    if paddy:
+        recs.append({"icon": "💧", "title": "Manage paddy water precisely", "text": "Maintain shallow standing water during active growth, and drain the field 7–10 days before the earliest expected harvest.", "priority": "High"})
+    for pest in f.pests:
+        if pest.status.lower() != "resolved":
+            recs.append({"icon": "🐛", "title": f"Monitor {pest.pest_disease}", "text": f"{pest.treatment} Continue checks every 2–3 days for {pest.crop}.", "priority": pest.severity})
+    if f.soils:
+        soil = f.soils[0]
+        if soil.ph and (soil.ph < 6 or soil.ph > 7.5):
+            recs.append({"icon": "🪨", "title": "Correct soil pH", "text": f"The latest test shows pH {soil.ph:.1f}. Add lime or sulphur only after a qualified local soil recommendation.", "priority": "Medium"})
+        if soil.nitrogen is not None and soil.nitrogen < 35:
+            recs.append({"icon": "🧪", "title": "Review nitrogen nutrition", "text": "Nitrogen is relatively low. Split fertilizer applications and follow a soil-test-based crop plan.", "priority": "Medium"})
+    low = [item for item in f.inventory if item.quantity <= (item.reorder_level or 0)]
+    if low:
+        names = ", ".join(i.name for i in low[:3])
+        recs.append({"icon": "📦", "title": "Restock priority items", "text": f"At or below reorder level: {names}.", "priority": "High"})
+    if not recs:
+        recs.append({"icon": "🌱", "title": "Review crop conditions", "text": "No urgent rule-based alerts were found. Continue routine scouting and record observations.", "priority": "Low"})
+    return recs
+
+def build_report_summary(f):
+    month = date.today()
+    expenses = [e for e in f.expenses if e.on_date.year == month.year and e.on_date.month == month.month]
+    sales = [s for s in f.sales if s.sold_on.year == month.year and s.sold_on.month == month.month]
+    return {
+        "crop_count": len(f.crops),
+        "cultivated_area": sum(c.area_acres for c in f.crops),
+        "expected_yield": sum(c.expected_yield_q or 0 for c in f.crops),
+        "month_expenses": sum(e.amount for e in expenses),
+        "month_sales": sum(s.total for s in sales),
+        "open_activities": sum(not a.done for a in f.activities),
+        "low_inventory": sum(i.quantity <= (i.reorder_level or 0) for i in f.inventory),
+    }
+
+@bp.route("/reports/csv")
+@login_required
+def reports_csv():
+    f = farm()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["Agrova farm report"])
+    writer.writerow(["Farm", f.name])
+    writer.writerow(["Location", f.location])
+    writer.writerow([])
+    writer.writerow(["Crops"])
+    writer.writerow(["Name", "Area (acres)", "Planted", "Harvest", "Status", "Expected yield (quintals)"])
+    for c in f.crops:
+        writer.writerow([c.name, c.area_acres, c.planted_on.isoformat(), c.harvest_on.isoformat(), c.status, c.expected_yield_q])
+    writer.writerow([])
+    writer.writerow(["Expenses"])
+    writer.writerow(["Date", "Category", "Amount"])
+    for e in f.expenses:
+        writer.writerow([e.on_date.isoformat(), e.category, e.amount])
+    writer.writerow([])
+    writer.writerow(["Sales"])
+    writer.writerow(["Date", "Crop", "Quantity (quintals)", "Price per quintal", "Buyer", "Total", "Status"])
+    for s in f.sales:
+        writer.writerow([s.sold_on.isoformat(), s.crop, s.quantity_q, s.price_per_q, s.buyer, s.total, s.status])
+    response = Response(out.getvalue(), mimetype="text/csv")
+    response.headers["Content-Disposition"] = "attachment; filename=agrova-farm-report.csv"
+    return response
