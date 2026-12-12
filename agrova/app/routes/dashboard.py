@@ -5,7 +5,7 @@ from ..extensions import db
 from ..models import (Crop, Activity, Expense, SoilRecord, FertilizerRecord,
                       PestDiseaseRecord, IrrigationRecord, InventoryItem, Sale)
 from .auth import login_required, pw_error
-
+# this is for the dashboard and farm management routes, including crop management, activities, soil, fertilizer, pest/disease, irrigation, inventory, expenses, sales, AI recommendations, reports, and settings.
 bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 MODULES = [("Farm Profile", "🏡"), ("Crop Management", "🌱"), ("Crop Calendar", "📅"), ("Soil Information", "🪨"), ("Fertilizer Management", "🧪"),
            ("Pest & Disease", "🐛"), ("Weather", "⛅"), ("Irrigation", "💧"), ("Inventory", "📦"), ("Expenses", "₹"), ("Market Prices", "📈"),
