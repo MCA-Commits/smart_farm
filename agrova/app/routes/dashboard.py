@@ -41,6 +41,7 @@ def index():
     recent = sorted([a for a in f.activities if a.done], key=lambda a: a.on_date, reverse=True)[:6]
     upcoming = sorted([a for a in f.activities if not a.done], key=lambda a: a.on_date)[:6]
     month_exp = [e for e in f.expenses if (e.on_date.year, e.on_date.month) == (t.year, t.month)]
+    month_sales = [s for s in f.sales if (s.sold_on.year, s.sold_on.month) == (t.year, t.month)]
     cats = {}
     for e in month_exp: cats[e.category] = cats.get(e.category, 0) + e.amount
     harv = {}
@@ -49,10 +50,19 @@ def index():
     data = {"crops": {"labels": [c.name for c in crops], "values": [c.area_acres for c in crops]}, "expenses": {"labels": list(cats), "values": list(cats.values())},
             "harvest": {"labels": [k for _, k, _ in hh], "values": [v for _, _, v in hh]}}
     h = datetime.now().hour
+    future_crops = [c for c in crops if c.harvest_on >= t]
+    next_harvest = min(future_crops, key=lambda c: c.harvest_on) if future_crops else None
+    overdue = [a for a in f.activities if not a.done and a.on_date < t]
+    low_inventory = [i for i in f.inventory if i.quantity <= (i.reorder_level or 0)]
+    unresolved_pests = [p for p in f.pests if p.status.lower() != "resolved"]
     return render_template("dashboard.html", active="Dashboard", farm=f, crops=crops, recent=recent, upcoming=upcoming, icons=ICONS, kind=KIND,
         greeting="Morning" if h < 12 else "Afternoon" if h < 17 else "Evening", today=t.isoformat(), data=data,
         total_area=f.area_acres, cultivated=sum(c.area_acres for c in crops), est=sum(c.expected_yield_q or 0 for c in crops),
-        month_total=sum(cats.values()), soon=[a for a in upcoming if a.on_date <= t + timedelta(days=7)])
+        month_total=sum(cats.values()), month_sales=sum(s.total for s in month_sales),
+        month_net=sum(s.total for s in month_sales) - sum(cats.values()),
+        next_harvest=next_harvest, harvest_days=(next_harvest.harvest_on - t).days if next_harvest else None,
+        overdue=overdue, low_inventory=low_inventory, unresolved_pests=unresolved_pests,
+        soon=[a for a in upcoming if a.on_date <= t + timedelta(days=7)])
 
 @bp.route("/<slug>", methods=["GET", "POST"])
 @login_required

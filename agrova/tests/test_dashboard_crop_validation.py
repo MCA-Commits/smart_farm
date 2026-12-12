@@ -1,12 +1,13 @@
 import os
 import re
 import unittest
+from datetime import date, timedelta
 
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 os.environ["AGROVA_SECRET"] = "test-secret"
 
 from app.extensions import db
-from app.models import FarmerProfile, Farm, User, Crop, SoilRecord, Expense
+from app.models import FarmerProfile, Farm, User, Crop, SoilRecord, Expense, Activity, Sale, InventoryItem
 from run import app
 
 
@@ -106,6 +107,50 @@ class CropValidationTests(unittest.TestCase):
         self.assertIn(b"Expense removed", response.data)
         with app.app_context():
             self.assertEqual(Expense.query.count(), 0)
+
+    def test_dashboard_operational_summary(self):
+        today = date.today()
+        with app.app_context():
+            farm = Farm.query.one()
+            farm.crops.append(Crop(
+                name="Paddy",
+                area_acres=2,
+                planted_on=today - timedelta(days=30),
+                harvest_on=today + timedelta(days=10),
+                status="Growing",
+                expected_yield_q=20,
+            ))
+            farm.activities.append(Activity(
+                kind="irrigation",
+                title="Overdue irrigation",
+                on_date=today - timedelta(days=2),
+                done=False,
+            ))
+            farm.inventory.append(InventoryItem(
+                name="Urea",
+                category="Fertilizer",
+                quantity=1,
+                unit="bags",
+                reorder_level=3,
+            ))
+            farm.expenses.append(Expense(category="Seeds", amount=200, on_date=today))
+            farm.sales.append(Sale(
+                sold_on=today,
+                crop="Paddy",
+                quantity_q=5,
+                price_per_q=100,
+                buyer="Local market",
+                status="Completed",
+            ))
+            db.session.commit()
+
+        response = self.client.get("/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Net this month", response.data)
+        self.assertIn(b"1 overdue task", response.data)
+        self.assertIn(b"1 low-stock item", response.data)
+        self.assertIn(b"Paddy", response.data)
+        self.assertIn(b"10 days", response.data)
 
     def test_all_module_pages_render(self):
         slugs = (
