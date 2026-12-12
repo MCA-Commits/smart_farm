@@ -3,11 +3,12 @@ from datetime import date, datetime, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, g, abort, Response
 from ..extensions import db
 from ..models import (Crop, Activity, Expense, SoilRecord, FertilizerRecord,
-                      PestDiseaseRecord, IrrigationRecord, InventoryItem, Sale)
+                      PestDiseaseRecord, IrrigationRecord, InventoryItem, Sale,
+                      FarmJournalEntry)
 from .auth import login_required, pw_error
 
 bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
-MODULES = [("Farm Profile", "🏡"), ("Crop Management", "🌱"), ("Crop Calendar", "📅"), ("Soil Information", "🪨"), ("Fertilizer Management", "🧪"),
+MODULES = [("Farm Profile", "🏡"), ("Crop Management", "🌱"), ("Crop Calendar", "📅"), ("Farm Journal", "📔"), ("Soil Information", "🪨"), ("Fertilizer Management", "🧪"),
            ("Pest & Disease", "🐛"), ("Weather", "⛅"), ("Irrigation", "💧"), ("Inventory", "📦"), ("Expenses", "₹"), ("Market Prices", "📈"),
            ("Sales", "🧾"), ("AI Recommendations", "✨"), ("Reports", "📊"), ("Settings", "⚙️")]
 SLUGS = {m.lower().replace(" & ", "-").replace(" ", "-"): (m, i) for m, i in MODULES}
@@ -55,13 +56,14 @@ def index():
     overdue = [a for a in f.activities if not a.done and a.on_date < t]
     low_inventory = [i for i in f.inventory if i.quantity <= (i.reorder_level or 0)]
     unresolved_pests = [p for p in f.pests if p.status.lower() != "resolved"]
+    open_journal = [j for j in f.journal_entries if j.status != "Completed"]
     return render_template("dashboard.html", active="Dashboard", farm=f, crops=crops, recent=recent, upcoming=upcoming, icons=ICONS, kind=KIND,
         greeting="Morning" if h < 12 else "Afternoon" if h < 17 else "Evening", today=t.isoformat(), data=data,
         total_area=f.area_acres, cultivated=sum(c.area_acres for c in crops), est=sum(c.expected_yield_q or 0 for c in crops),
         month_total=sum(cats.values()), month_sales=sum(s.total for s in month_sales),
         month_net=sum(s.total for s in month_sales) - sum(cats.values()),
         next_harvest=next_harvest, harvest_days=(next_harvest.harvest_on - t).days if next_harvest else None,
-        overdue=overdue, low_inventory=low_inventory, unresolved_pests=unresolved_pests,
+        overdue=overdue, low_inventory=low_inventory, unresolved_pests=unresolved_pests, open_journal=open_journal,
         soon=[a for a in upcoming if a.on_date <= t + timedelta(days=7)])
 
 @bp.route("/<slug>", methods=["GET", "POST"])
@@ -76,6 +78,8 @@ def module(slug):
             return add_crop()
         if slug == "crop-calendar":
             return add_activity()
+        if slug == "farm-journal":
+            return add_journal_entry()
         if slug == "soil-information":
             return add_soil()
         if slug == "fertilizer-management":
@@ -111,6 +115,32 @@ def module(slug):
         "sales": f.sales, "crops": f.crops,
         "kind": KIND, "today": date.today().isoformat(),
     }
+    if slug == "farm-journal":
+        entries = list(f.journal_entries)
+        query = request.args.get("q", "").strip().lower()
+        category = request.args.get("category", "").strip()
+        priority = request.args.get("priority", "").strip()
+        status = request.args.get("status", "").strip()
+        if query:
+            entries = [e for e in entries if query in e.title.lower() or query in (e.crop or "").lower() or query in e.details.lower()]
+        if category:
+            entries = [e for e in entries if e.category == category]
+        if priority:
+            entries = [e for e in entries if e.priority == priority]
+        if status:
+            entries = [e for e in entries if e.status == status]
+        context["journal_entries"] = entries
+        context["journal_query"] = request.args.get("q", "")
+        context["journal_category"] = category
+        context["journal_priority"] = priority
+        context["journal_status"] = status
+        context["journal_categories"] = ["Observation", "Task", "Meeting", "Purchase", "Harvest", "Maintenance", "General"]
+        context["journal_summary"] = {
+            "total": len(f.journal_entries),
+            "open": sum(e.status != "Completed" for e in f.journal_entries),
+            "high": sum(e.priority == "High" and e.status != "Completed" for e in f.journal_entries),
+            "completed": sum(e.status == "Completed" for e in f.journal_entries),
+        }
     if slug == "weather":
         context["forecast"] = [
             {"day": "Today", "icon": "⛅", "high": 31, "low": 23, "rain": 20, "detail": "Partly cloudy"},
@@ -164,6 +194,36 @@ def add_activity():
         return redirect(url_for("dashboard.module", slug="crop-calendar"))
     return redirect(url_for("dashboard.index"))
 
+def add_journal_entry():
+    form = request.form
+    entry_date = pdate(form.get("entry_date"))
+    category = form.get("category", "").strip()
+    title = form.get("title", "").strip()
+    crop = form.get("crop", "").strip()
+    priority = form.get("priority", "Normal").strip()
+    weather = form.get("weather", "").strip()
+    details = form.get("details", "").strip()
+    status = form.get("status", "Open").strip()
+    categories = ("Observation", "Task", "Meeting", "Purchase", "Harvest", "Maintenance", "General")
+    if not entry_date or category not in categories or not title or len(details) < 3:
+        flash("Could not add the journal entry. Complete the date, category, title and details.", "error")
+    elif priority not in ("Low", "Normal", "High") or status not in ("Open", "In progress", "Completed"):
+        flash("Could not add the journal entry. Choose a valid priority and status.", "error")
+    else:
+        farm().journal_entries.append(FarmJournalEntry(
+            entry_date=entry_date,
+            category=category,
+            title=title[:160],
+            crop=crop[:80] or None,
+            priority=priority,
+            weather=weather[:40] or None,
+            details=details[:1000],
+            status=status,
+        ))
+        db.session.commit()
+        flash("Farm journal entry saved.", "ok")
+    return redirect(url_for("dashboard.module", slug="farm-journal"))
+
 @bp.route("/activities/<int:i>/done", methods=["POST"])
 @login_required
 def done(i):
@@ -185,6 +245,24 @@ def delete_activity(i):
     db.session.delete(a); db.session.commit()
     flash("Activity removed.", "ok")
     return redirect(url_for("dashboard.module", slug="crop-calendar"))
+
+@bp.route("/journal/<int:i>/delete", methods=["POST"])
+@login_required
+def delete_journal_entry(i):
+    e = FarmJournalEntry.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    db.session.delete(e)
+    db.session.commit()
+    flash("Journal entry removed.", "ok")
+    return redirect(url_for("dashboard.module", slug="farm-journal"))
+
+@bp.route("/journal/<int:i>/complete", methods=["POST"])
+@login_required
+def complete_journal_entry(i):
+    e = FarmJournalEntry.query.filter_by(id=i, farm_id=farm().id).first_or_404()
+    e.status = "Completed"
+    db.session.commit()
+    flash("Journal entry marked completed.", "ok")
+    return redirect(url_for("dashboard.module", slug="farm-journal"))
 
 @bp.route("/soil/<int:i>/delete", methods=["POST"])
 @login_required
@@ -461,4 +539,18 @@ def reports_csv():
         writer.writerow([s.sold_on.isoformat(), s.crop, s.quantity_q, s.price_per_q, s.buyer, s.total, s.status])
     response = Response(out.getvalue(), mimetype="text/csv")
     response.headers["Content-Disposition"] = "attachment; filename=agrova-farm-report.csv"
+    return response
+
+@bp.route("/journal/csv")
+@login_required
+def journal_csv():
+    f = farm()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["Date", "Category", "Title", "Crop", "Priority", "Weather", "Status", "Details"])
+    for e in sorted(f.journal_entries, key=lambda x: x.entry_date, reverse=True):
+        writer.writerow([e.entry_date.isoformat(), e.category, e.title, e.crop or "", e.priority,
+                         e.weather or "", e.status, e.details])
+    response = Response(out.getvalue(), mimetype="text/csv")
+    response.headers["Content-Disposition"] = "attachment; filename=agrova-farm-journal.csv"
     return response
