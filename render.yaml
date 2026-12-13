@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: agrova
+    runtime: python
+    rootDir: agrova
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn run:app --bind 0.0.0.0:$PORT
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.0
+      - key: AGROVA_SHOW_RESET_LINK
+        value: "1"
