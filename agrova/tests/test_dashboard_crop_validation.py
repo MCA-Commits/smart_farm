@@ -7,7 +7,19 @@ os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 os.environ["AGROVA_SECRET"] = "test-secret"
 
 from app.extensions import db
-from app.models import FarmerProfile, Farm, User, Crop, SoilRecord, Expense, Activity, Sale, InventoryItem, FarmJournalEntry
+from app.models import (
+    FarmerProfile,
+    Farm,
+    User,
+    Crop,
+    SoilRecord,
+    Expense,
+    Activity,
+    PestDiseaseRecord,
+    InventoryItem,
+    Sale,
+    FarmJournalEntry,
+)
 from run import app
 
 
@@ -204,6 +216,38 @@ class CropValidationTests(unittest.TestCase):
                 response = self.client.get(f"/dashboard/{slug}")
                 self.assertEqual(response.status_code, 200)
                 self.assertNotIn(b"Coming soon", response.data)
+
+    def test_dashboard_farm_health_status(self):
+        with app.app_context():
+            farm = Farm.query.one()
+            farm.activities.append(Activity(
+                kind="inspection",
+                title="Overdue field inspection",
+                on_date=date(2020, 1, 1),
+                done=False,
+            ))
+            farm.pests.append(PestDiseaseRecord(
+                observed_on=date.today(),
+                crop="Paddy",
+                pest_disease="Leaf spot",
+                severity="High",
+                treatment="Inspect and isolate affected plants",
+                status="Monitoring",
+            ))
+            farm.inventory.append(InventoryItem(
+                name="Neem oil",
+                category="Crop protection",
+                quantity=1,
+                unit="litres",
+                reorder_level=3,
+            ))
+            db.session.commit()
+
+        response = self.client.get("/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Farm Health", response.data)
+        self.assertIn(b"76%", response.data)
+        self.assertIn(b"Needs attention", response.data)
 
 
 if __name__ == "__main__":

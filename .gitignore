@@ -23,24 +23,3 @@ agrova/instance/*.db
 agrova/instance/*.sqlite
 agrova/instance/*.sqlite3
 agrova/instance/secret.key
-
-# Node.js artifacts
-node_modules/
-package-lock.json
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# IDE and editor files
-.vscode/
-.idea/
-*.sublime-workspace
-
-# Operating system files
-.DS_Store
-Thumbs.db
-
-# Temporary and log files
-*.log
-*.tmp
-*.bak
