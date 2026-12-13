@@ -304,8 +304,8 @@ agrova/
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd agrova
+git clone https://github.com/MCA-Commits/smart_farm.git
+cd smart_farm/agrova
 ```
 
 ### 2. Create a Virtual Environment
@@ -331,32 +331,26 @@ source venv/bin/activate
 ### 4. Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-### 5. Configure Environment Variables
+### 5. Initialize the Database
 
-Create a `.env` file using `.env.example` as a reference.
+```bash
+flask --app run init-db
+```
 
-Configure the required secret key, database settings, and optional API credentials.
-
-### 6. Initialize the Database
-
-Run the database initialization command provided by the application, if required.
-
-### 7. Start the Application
+### 6. Start the Application
 
 ```bash
 python run.py
 ```
 
-### 8. Open Agrova
+### 7. Open Agrova
 
 ```text
 http://127.0.0.1:5000
 ```
-
-*Follow the actual project's database initialization and startup instructions if they differ from these examples.*
 
 ## 🔐 Security and Reliability
 
