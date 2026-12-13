@@ -171,7 +171,12 @@
 
 {% elif active == 'Weather' %}
 <div class="demo-banner">Demonstration forecast only — not connected to a live weather service.</div>
-<div class="forecast-grid">{% for d in forecast %}<section class="card forecast"><small class="lab">{{ d.day }}</small><div class="forecast-icon">{{ d.icon }}</div><b>{{ d.high }}° <span style="color:var(--mu)">{{ d.low }}°</span></b><p>{{ d.detail }}</p><small>Rain chance {{ d.rain }}%</small></section>{% endfor %}</div>
+<div class="forecast-grid">{% for d in forecast %}<section class="card forecast"><small class="lab">{{ d.day }}</small><div class="forecast-icon">{{ d.icon }}</div><b>{{ d.high }}° <span style="color:var(--mu)">{{ d.low }}°</span></b><p>{{ d.detail }}</p><small>Rain chance {{ d.rain }}%</small><p class="watering-advice"><b>Watering:</b> {{ d.watering }}</p></section>{% endfor %}</div>
+<section class="card watering-guide">
+  <h3>When should I water my plants?</h3>
+  <p>Water in the cool early morning, and water near the soil rather than over the leaves. First check the soil near the roots: if it is still moist, wait; if it feels dry, water slowly.</p>
+  <p>Use the rain chance above as a reminder, not a guarantee. When rain is likely, delay watering and check the soil again after it rains. Crop type, growth stage, soil, and pots or field conditions can change how often plants need water.</p>
+</section>
 
 {% elif active == 'Irrigation' %}
 <div class="module-layout">

@@ -249,6 +249,14 @@ class CropValidationTests(unittest.TestCase):
         self.assertIn(b"76%", response.data)
         self.assertIn(b"Needs attention", response.data)
 
+    def test_weather_module_explains_watering_timing(self):
+        response = self.client.get("/dashboard/weather")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"When should I water my plants?", response.data)
+        self.assertIn(b"Water in the cool early morning", response.data)
+        self.assertIn(b"Rain is likely. Delay watering", response.data)
+        self.assertIn(b"not connected to a live weather service", response.data)
+
 
 if __name__ == "__main__":
     unittest.main()

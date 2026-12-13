@@ -374,6 +374,19 @@ def module(slug):
                 "detail": "Clear",
             },
         ]
+        for day in context["forecast"]:
+            if day["rain"] >= 60:
+                day["watering"] = (
+                    "Rain is likely. Delay watering and check the soil after the rain."
+                )
+            elif day["rain"] > 30:
+                day["watering"] = (
+                    "Check soil moisture first; water only if the soil near the roots is dry."
+                )
+            else:
+                day["watering"] = (
+                    "Rain is unlikely. Water in the cool morning if the soil near the roots is dry."
+                )
     if slug == "market-prices":
         prices = [
             {
