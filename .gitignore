@@ -4,3 +4,5 @@
 *.py[cod]
 agrova/instance/*.db
 agrova/instance/secret.key
+package-lock.json
+node_modules/
