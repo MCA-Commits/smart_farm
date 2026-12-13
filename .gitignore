@@ -1,6 +1,25 @@
+# Python virtual environments
 .venv/
-*/__pycache__/
-**/__pycache__/
+venv/
+env/
+ENV/
+
+# Python cache and build output
+__pycache__/
 *.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
 agrova/instance/*.db
+agrova/instance/*.sqlite
+agrova/instance/*.sqlite3
 agrova/instance/secret.key
