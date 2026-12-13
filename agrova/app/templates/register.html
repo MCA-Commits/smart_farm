@@ -15,30 +15,30 @@
 
     <fieldset>
       <legend><span>01</span> Your details</legend>
-      <div class="form-grid">
-        {{ field('name','Full name','text',form.get('name',''),errors.get('name'),'name') }}
-        {{ field('email','Email address','email',form.get('email',''),errors.get('email'),'email') }}
-        {{ field('phone','Phone number','tel',form.get('phone',''),errors.get('phone'),'tel','10-digit mobile number') }}
+      <div class="form-grid details-grid">
+        <div class="form-field">{{ field('name','Full name','text',form.get('name',''),errors.get('name'),'name') }}</div>
+        <div class="form-field">{{ field('email','Email address','email',form.get('email',''),errors.get('email'),'email') }}</div>
+        <div class="form-field phone-field">{{ field('phone','Phone number','tel',form.get('phone',''),errors.get('phone'),'tel','10-digit mobile number') }}</div>
       </div>
     </fieldset>
 
     <fieldset>
       <legend><span>02</span> Secure it</legend>
       <div class="form-grid">
-        <div>
+        <div class="form-field">
           {{ pwfield('password','Password',errors.get('password'),'new-password') }}
           <div class="meter" aria-label="Password strength"><i id="mt"></i></div>
           <div class="er meter-label" id="ml"></div>
         </div>
-        {{ pwfield('confirm','Confirm password',errors.get('confirm'),'new-password') }}
+        <div class="form-field">{{ pwfield('confirm','Confirm password',errors.get('confirm'),'new-password') }}</div>
       </div>
     </fieldset>
 
     <fieldset>
       <legend><span>03</span> Your farm</legend>
       <div class="form-grid">
-        {{ field('farm','Farm name (optional)','text',form.get('farm',''),'','organization') }}
-        {{ field('location','Farm location','text',form.get('location',''),errors.get('location'),'address-level2','Village, District') }}
+        <div class="form-field">{{ field('farm','Farm name (optional)','text',form.get('farm',''),'','organization') }}</div>
+        <div class="form-field">{{ field('location','Farm location','text',form.get('location',''),errors.get('location'),'address-level2','Village, District') }}</div>
       </div>
     </fieldset>
 

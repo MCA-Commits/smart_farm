@@ -69,7 +69,7 @@ label{display:block;font-weight:500;font-size:.9rem;margin:14px 0 5px}input,sele
 @media(max-width:960px){.hero .wrap,.g2{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}.c4,.c5,.c6,.c7,.c8{grid-column:span 12}.auth{grid-template-columns:1fr}.auth .v{display:none}
 .dash{grid-template-columns:1fr}.side{position:fixed;left:0;top:0;z-index:50;width:260px;transform:translateX(-102%);transition:transform .3s}.side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}.mb{display:grid}
 .links,.acts{display:none}.burger{display:block;margin-left:auto}nav.top.open .links,nav.top.open .acts{display:flex;position:absolute;top:66px;left:0;right:0;background:#fff;flex-direction:column;padding:12px 20px;border-bottom:1px solid var(--bd)}nav.top.open .acts{top:auto;position:static}}
-@media(max-width:560px){.g3,.g4{grid-template-columns:1fr}.main{padding:16px 14px 40px}.tb input{width:100%}.tb .sp{margin-left:0;width:100%}.kg{grid-template-columns:1fr 1fr!important}.band{padding:26px 18px}}
+@media(max-width:560px){.g3,.g4{grid-template-columns:1fr}.main{padding:16px 14px 40px}.tb input{width:100%}.tb .sp{margin-left:0;width:100%}.kg{grid-template-columns:1fr 1fr!important}.band{padding:26px 18px}.form-grid,.form-grid.details-grid{grid-template-columns:1fr}.form-grid.details-grid .form-field:last-child{grid-column:auto}}
 @media(max-width:560px){.home-farm-bg{opacity:.1}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 /* ---- Flask additions ---- */
@@ -162,10 +162,95 @@ dialog{border:0;border-radius:20px;padding:26px;width:min(440px,92vw);box-shadow
 .register-panel{width:min(720px,100%);margin:auto 0}.register-heading{margin-bottom:18px}.register-heading h1{font-size:clamp(2.2rem,4vw,3.6rem);letter-spacing:-.04em;margin:0 0 6px}.register-heading>p:last-child{color:#788279;margin:0}
 .register-form fieldset{border:0;border-top:1px solid #dce2d7;padding:16px 0 10px;margin:0 0 4px}.register-form legend{float:left;width:100%;padding:0 0 10px;font:700 .66rem 'DM Sans';text-transform:uppercase;letter-spacing:.12em;color:#69766d}.register-form legend span{color:var(--growth);margin-right:8px}.register-form legend+*{clear:both}
 .register-form fieldset.is-active{border-top-color:var(--growth)}.register-form fieldset.is-active legend span{background:var(--forest);color:#fff;border-radius:50%;display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.form-grid label{margin-top:7px}.register-form input{border-radius:3px;border:1.5px solid #d9e0d4;background:#fff;padding:.72rem .8rem}.register-form input:focus{border-color:var(--growth);box-shadow:0 0 0 3px rgba(76,175,80,.1)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;align-items:start}.form-grid.details-grid{grid-template-columns:1fr 1fr 1fr}.form-field{min-width:0}.form-field label{display:block;width:100%;margin-top:7px}.form-field input{display:block;width:100%;min-width:0}.form-field .er{min-height:18px}.form-grid label{margin-top:7px}.register-form input{border-radius:3px;border:1.5px solid #d9e0d4;background:#fff;padding:.72rem .8rem}.register-form input:focus{border-color:var(--growth);box-shadow:0 0 0 3px rgba(76,175,80,.1)}
 .register-form .pw button{top:11px}.register-form .meter{height:4px;border-radius:0;margin-top:-2px}.meter-label{min-height:18px;font-size:.72rem}
 .register-form .ck{display:flex;align-items:center;margin:8px 0 0}.register-form .ck input{width:16px;height:16px;accent-color:var(--growth)}.register-form .ck span{font-size:.78rem}.register-submit{width:100%;margin-top:10px;justify-content:space-between}
 .register-login{font-size:.82rem;text-align:center;margin:12px 0 0}.register-login a{font-weight:700}
-@media(max-width:960px){.hero-layout{grid-template-columns:1fr}.hero-editorial{padding-top:44px}.hero-copy h1{font-size:clamp(4rem,15vw,7rem)}.hero-visual{max-width:680px}.map-field{height:320px}.section-heading h2{font-size:4rem}.feature-card,.feature-card:nth-child(n){grid-column:span 6}.workflow-layout{grid-template-columns:1fr;gap:42px}.proof-layout{grid-template-columns:110px 1fr}.proof-facts{grid-column:2}.cta-layout{grid-template-columns:1fr}.cta-layout>div{justify-self:start;margin-top:30px}.auth-register{grid-template-columns:1fr}.auth-field-visual{display:none}.auth-form-side{max-width:none}.register-panel{width:min(760px,100%);margin:0 auto}}
+@media(max-width:960px){.hero-layout{grid-template-columns:1fr}.hero-editorial{padding-top:44px}.hero-copy h1{font-size:clamp(4rem,15vw,7rem)}.hero-visual{max-width:680px}.map-field{height:320px}.section-heading h2{font-size:4rem}.feature-card,.feature-card:nth-child(n){grid-column:span 6}.workflow-layout{grid-template-columns:1fr;gap:42px}.proof-layout{grid-template-columns:110px 1fr}.proof-facts{grid-column:2}.cta-layout{grid-template-columns:1fr}.cta-layout>div{justify-self:start;margin-top:30px}.auth-register{grid-template-columns:1fr}.auth-field-visual{display:none}.auth-form-side{max-width:none}.register-panel{width:min(760px,100%);margin:0 auto}.form-grid.details-grid{grid-template-columns:1fr 1fr}.form-grid.details-grid .form-field:last-child{grid-column:1/-1}}
 @media(max-width:560px){.agrova-home nav.top .wrap{height:66px}.agrova-home nav.top.open .links{top:66px}.agrova-home .acts{display:none}.hero-editorial{min-height:auto;padding:38px 0 36px}.hero-copy h1{font-size:3.7rem}.hero-lede{font-size:.98rem}.hero-actions{align-items:flex-start;flex-direction:column;gap:10px}.field-map{box-shadow:10px 10px 0 rgba(21,63,42,.08)}.map-field{height:250px}.map-readout div{padding:10px 8px}.map-readout strong{font-size:.9rem}.map-pin{min-width:102px}.pin-one{left:8%}.pin-two{right:4%}.strip-layout{height:auto;min-height:104px;align-items:flex-start;padding-top:20px;padding-bottom:20px}.strip-items{display:grid;grid-template-columns:auto 1fr;gap:2px 7px}.strip-items b{margin-left:8px}.feature-section,.workflow-section,.proof-section{padding:70px 0}.section-heading{display:block}.section-heading h2{font-size:3.1rem}.section-heading>p:last-child{margin-top:16px}.feature-card,.feature-card:nth-child(n){grid-column:span 12;min-height:260px}.workflow-title h2{font-size:3.2rem}.proof-layout{grid-template-columns:1fr}.proof-mark{width:90px;height:90px}.proof-layout blockquote{font-size:2rem}.proof-facts{grid-column:1;border-left:0}.final-cta{padding:60px 0}.cta-layout h2{font-size:3.8rem}.agrova-home footer .g4{grid-template-columns:1fr 1fr!important}.agrova-home footer .g4>div:first-child,.agrova-home footer .g4>div:last-child{grid-column:1/-1}.auth-form-side{padding:20px 18px}.auth-home-mark{margin-bottom:18px}.register-heading h1{font-size:2.5rem}.form-grid{grid-template-columns:1fr}.register-form fieldset{padding-top:12px}.register-panel{padding-bottom:12px}}
 @media(prefers-reduced-motion:reduce){.field-row i,.reveal{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+
+/* Registration form structure */
+.register-panel{
+  max-width:720px;
+  padding:8px 0;
+}
+.register-form fieldset{
+  display:block;
+  width:100%;
+  min-width:0;
+  border-top:1px solid #dce2d7;
+  margin:0 0 8px;
+  padding:14px 0 6px;
+}
+.register-form legend{
+  float:none;
+  width:100%;
+  clear:both;
+  padding:0 0 8px;
+  margin:0;
+}
+.register-form .form-grid,
+.register-form .form-grid.details-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:8px 14px;
+  width:100%;
+  clear:both;
+  align-items:start;
+}
+.register-form .details-grid .phone-field{
+  grid-column:1/-1;
+  max-width:calc(50% - 7px);
+}
+.register-form .form-field{
+  min-width:0;
+  width:100%;
+}
+.register-form .form-field label{
+  display:block;
+  height:auto;
+  margin:6px 0 5px;
+}
+.register-form .form-field input,
+.register-form .form-field .pw{
+  width:100%;
+  min-width:0;
+}
+.register-form .form-field .er{
+  min-height:16px;
+  margin-top:2px;
+  line-height:1.25;
+}
+.register-form .ck{
+  width:100%;
+  margin:4px 0 0;
+}
+.register-submit{
+  min-height:48px;
+  margin-top:6px;
+}
+
+@media(max-width:960px){
+  .register-form .details-grid .phone-field{
+    grid-column:1/-1;
+    max-width:calc(50% - 7px);
+  }
+}
+
+@media(max-width:560px){
+  .register-panel{
+    padding:0 0 12px;
+  }
+  .register-form fieldset{
+    padding:12px 0 4px;
+  }
+  .register-form .form-grid,
+  .register-form .form-grid.details-grid{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .register-form .details-grid .phone-field{
+    grid-column:auto;
+    max-width:none;
+  }
+}
