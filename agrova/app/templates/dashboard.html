@@ -13,6 +13,11 @@
 <div class="card kp h"><div class="ic">🌱</div><div class="v">{{ crops|length }}</div><div class="l">Active Crops</div></div>
 <div class="card kp h"><div class="ic">🧺</div><div class="v">{{ '%g'|format(est) }} q</div><div class="l">Estimated Harvest (quintals)</div></div>
 <div class="card kp h"><div class="ic">₹</div><div class="v">₹{{ '{:,.0f}'.format(month_total) }}</div><div class="l">Monthly Expenses</div></div></div>
+<div class="card status-card" aria-label="Farm health status">
+<div class="status-heading"><div><div class="ic">🩺</div><b>Farm Health</b></div><strong>{{ farm_status.score }}%</strong></div>
+<div class="status-bar"><i style="width: {{ farm_status.score }}%"></i></div>
+<div class="status-meta"><span class="tag">{{ farm_status.label }}</span><small>{{ farm_status.overdue }} overdue · {{ farm_status.unresolved }} unresolved · {{ farm_status.low_stock }} low-stock</small></div>
+</div>
 <div class="dg">
 <div class="card c5" id="farm"><h3>Farm Overview</h3><div class="cr"><div class="e">🏡</div><div class="i"><b>{{ farm.name }}</b><br><small>{{ farm.location }}</small></div></div><div class="g2" style="margin-top:8px"><div><small class="lab">Cultivated area</small><br><b>{{ '%g'|format(cultivated) }} acres</b></div><div><small class="lab">Crop varieties</small><br><b>{{ crops|length }}</b></div></div></div>
 <div class="card c7" id="cl"><h3>Crop Overview</h3>{% for c in crops %}<div class="cr" data-s="{{ c.name|lower }}"><div class="e">{{ icons.get(c.name|lower, '🌿') }}</div><div class="i"><b>{{ c.name }}</b> <span class="tag {{ 'w' if c.status=='Seedling' }}">{{ c.status }}</span><br><small>Planted {{ c.planted_on.strftime('%d %b %Y') }} · Harvest {{ c.harvest_on.strftime('%d %b %Y') }}</small><div class="pb"><i data-w="{{ c.progress }}"></i></div></div><b style="color:var(--fg)">{{ c.progress }}%</b></div>{% else %}<div class="empty">No crops yet. Use “Add Crop” to start tracking.</div>{% endfor %}</div>

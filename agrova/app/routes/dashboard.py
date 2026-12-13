@@ -49,10 +49,12 @@ def index():
     data = {"crops": {"labels": [c.name for c in crops], "values": [c.area_acres for c in crops]}, "expenses": {"labels": list(cats), "values": list(cats.values())},
             "harvest": {"labels": [k for _, k, _ in hh], "values": [v for _, _, v in hh]}}
     h = datetime.now().hour
+    farm_status = build_farm_status(f)
     return render_template("dashboard.html", active="Dashboard", farm=f, crops=crops, recent=recent, upcoming=upcoming, icons=ICONS, kind=KIND,
         greeting="Morning" if h < 12 else "Afternoon" if h < 17 else "Evening", today=t.isoformat(), data=data,
         total_area=f.area_acres, cultivated=sum(c.area_acres for c in crops), est=sum(c.expected_yield_q or 0 for c in crops),
-        month_total=sum(cats.values()), soon=[a for a in upcoming if a.on_date <= t + timedelta(days=7)])
+        month_total=sum(cats.values()), soon=[a for a in upcoming if a.on_date <= t + timedelta(days=7)],
+        farm_status=farm_status)
 
 @bp.route("/<slug>", methods=["GET", "POST"])
 @login_required
@@ -423,6 +425,27 @@ def build_report_summary(f):
         "month_sales": sum(s.total for s in sales),
         "open_activities": sum(not a.done for a in f.activities),
         "low_inventory": sum(i.quantity <= (i.reorder_level or 0) for i in f.inventory),
+    }
+
+def build_farm_status(f):
+    today = date.today()
+    overdue = sum(not activity.done and activity.on_date < today for activity in f.activities)
+    unresolved = sum(pest.status.lower() != "resolved" for pest in f.pests)
+    low_stock = sum(item.quantity <= (item.reorder_level or 0) for item in f.inventory)
+    deductions = (overdue * 10) + (unresolved * 8) + (low_stock * 6)
+    score = max(0, 100 - deductions)
+    if score >= 85:
+        label = "Healthy"
+    elif score >= 65:
+        label = "Needs attention"
+    else:
+        label = "Action required"
+    return {
+        "score": score,
+        "label": label,
+        "overdue": overdue,
+        "unresolved": unresolved,
+        "low_stock": low_stock,
     }
 
 @bp.route("/reports/csv")
