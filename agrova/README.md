@@ -18,6 +18,11 @@ Then open http://127.0.0.1:5000
 python -m unittest discover -v
 ```
 
+## Dashboard health status
+The dashboard calculates a 0–100 farm health score from overdue activities,
+unresolved pest and disease records, and inventory items at or below their
+reorder level. The summary is recalculated whenever the dashboard is opened.
+
 macOS/Linux: replace `venv\Scripts\activate` with `source venv/bin/activate`.
 
 ## Notes

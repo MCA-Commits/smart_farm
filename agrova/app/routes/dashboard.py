@@ -30,7 +30,7 @@ from ..models import (
     SoilRecord,
 )
 from .auth import login_required, pw_error
-
+# this is for the dashboard and farm management routes, including crop management, activities, soil, fertilizer, pest/disease, irrigation, inventory, expenses, sales, AI recommendations, reports, and settings.
 bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 MODULES = [
     ("Farm Profile", "FP"),
@@ -177,6 +177,7 @@ def index():
     open_journal = [
         entry for entry in f.journal_entries if entry.status != "Completed"
     ]
+    farm_status = build_farm_status(f)
     return render_template(
         "dashboard.html",
         active="Dashboard",
@@ -201,13 +202,13 @@ def index():
         low_inventory=low_inventory,
         unresolved_pests=unresolved_pests,
         open_journal=open_journal,
+        farm_status=farm_status,
         soon=[
             activity
             for activity in upcoming
             if activity.on_date <= t + timedelta(days=7)
         ],
     )
-
 
 @bp.route("/<slug>", methods=["GET", "POST"])
 @login_required
@@ -915,6 +916,26 @@ def build_report_summary(f):
         ),
     }
 
+def build_farm_status(f):
+    today = date.today()
+    overdue = sum(not activity.done and activity.on_date < today for activity in f.activities)
+    unresolved = sum(pest.status.lower() != "resolved" for pest in f.pests)
+    low_stock = sum(item.quantity <= (item.reorder_level or 0) for item in f.inventory)
+    deductions = (overdue * 10) + (unresolved * 8) + (low_stock * 6)
+    score = max(0, 100 - deductions)
+    if score >= 85:
+        label = "Healthy"
+    elif score >= 65:
+        label = "Needs attention"
+    else:
+        label = "Action required"
+    return {
+        "score": score,
+        "label": label,
+        "overdue": overdue,
+        "unresolved": unresolved,
+        "low_stock": low_stock,
+    }
 
 @bp.route("/reports/csv")
 @login_required
