@@ -1,20 +1,138 @@
-{% extends 'base.html' %}{% from 'macros.html' import leaf %}
-{% block body %}<div class="home-page">{% include 'partials/home_background.html' %}{% include 'partials/nav.html' %}
-<header class="hero"><div style="position:absolute;inset:0;pointer-events:none">{{ leaf('fl','top:40px;left:46%') }}{{ leaf('fl','top:300px;left:3%;width:20px;animation-delay:-3s') }}</div><div class="wrap"><div>
-<h1>Grow Smarter. Farm Better. Harvest More.</h1><p class="s">Manage your agricultural operations, monitor crops, plan farming activities, and make smarter decisions with Agrova – your intelligent farming companion.</p>
-<div class="row"><a class="btn" href="{{ url_for('auth.register') }}">Get Started</a><a class="btn o" href="#features">Explore Features</a></div></div>{% include 'partials/illus.html' %}</div></header>
-<section class="sec" id="features"><div class="wrap"><h2>Everything your farm needs, in one place</h2><p class="sub">Six core tools that replace notebooks, spreadsheets and scattered reminders.</p><div class="g3">
-{% for i,t,d in [('🚜','Farm Management','Keep your farm profile, plots and field records organised in one place.'),('🌱','Crop Monitoring','Track every crop from planting date to expected harvest with clear growth progress.'),('💧','Smart Irrigation Planning','Plan irrigation schedules and get reminders before each watering is due.'),('🪨','Soil Information','Record soil type and test results so fertilizer choices rest on facts.'),('⛅','Weather Updates','See temperature, humidity and rainfall next to your daily work plan.'),('📦','Inventory Management','Know what seed, fertilizer and tools you hold before you need them.')] %}
-<div class="card h"><div class="ic">{{ i }}</div><h3>{{ t }}</h3><p style="color:var(--mu);margin:0">{{ d }}</p></div>{% endfor %}</div>
-<p class="sub" style="margin-top:14px;font-size:.85rem">From crop planning and soil tests to inventory, expenses and sales, every Agrova module works with your persistent farm records.</p></div></section>
-<section class="sec" id="about"><div class="wrap"><h2>How it works</h2><div class="g3 steps">
-{% for t,d in [('Register Your Farm','Create an account and add your farm name and location.'),('Manage Agricultural Activities','Log planting, irrigation, fertilizer and harvest work as it happens.'),('Analyse and Improve Productivity','Review charts of crops, expenses and harvests to plan the next season.')] %}
-<div class="card"><b class="n">{{ loop.index }}</b><h3>{{ t }}</h3><p style="color:var(--mu);margin:0">{{ d }}</p></div>{% endfor %}</div></div></section>
-<section class="sec"><div class="wrap"><div class="g2" style="align-items:center"><div><h2>Why choose Agrova?</h2><p class="sub">Built around how farms actually run, from sowing to sale.</p></div><div class="g2">
-{% for t,d in [('Centralized farm management','One record for every plot and crop.'),('Better agricultural planning','See what is due this week and next.'),('Data-driven decisions','Compare costs and yields across seasons.'),('Efficient resource management','Spend water, seed and fertilizer where they count.')] %}
-<div class="card h" style="padding:16px"><h3 style="margin-bottom:4px">✓ {{ t }}</h3><p style="margin:0;color:var(--mu);font-size:.9rem">{{ d }}</p></div>{% endfor %}</div></div></div></section>
-<section class="sec"><div class="wrap"><div class="band"><h2>Agrova at a glance</h2><div class="g4">
-{% for n,l in [('2,500+','Farms managed'),('18,000','Acres tracked'),('40+','Crop types'),('32%','Less time on paperwork')] %}<div><div class="st">{{ n }}</div>{{ l }}</div>{% endfor %}</div>
-<p style="margin:18px 0 0;font-size:.82rem;opacity:.85">Illustrative figures for demonstration only, not real platform statistics.</p></div></div></section>
-<section class="sec"><div class="wrap"><div class="cta"><h2>Your Farm's Smarter Future Starts Here.</h2><p class="sub" style="margin:0 auto 20px">Create your free account and set up your farm in minutes.</p><a class="btn" href="{{ url_for('auth.register') }}">Join Agrova Today</a></div></div></section>
-{% include 'partials/footer.html' %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block body %}
+<div class="home-page agrova-home">
+  {% include 'partials/nav.html' %}
+
+  <header class="hero hero-editorial">
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="wrap hero-layout">
+      <div class="hero-copy reveal">
+        <p class="eyebrow"><span></span> FIELD INTELLIGENCE, SEASON AFTER SEASON</p>
+        <h1>Every acre.<br><em>One clear plan.</em></h1>
+        <p class="hero-lede">Agrova brings crops, field tasks, soil notes and resources together—so you can make the next decision with confidence.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary sheen" href="{{ url_for('auth.register') }}">Plan my first season <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="#features">Explore the field kit <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+
+      <div class="hero-visual reveal" aria-label="A live overview of the farm">
+        <div class="field-map">
+          <div class="map-toolbar">
+            <div><span class="status-dot"></span> NORTH BLOCK <strong>Live</strong></div>
+            <span>12.8 ACRES</span>
+          </div>
+          <div class="map-field">
+            <div class="sun-mark"></div>
+            <div class="field-row row-a"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="field-row row-b"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="field-row row-c"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="map-pin pin-one"><span>Field 01</span><b>Crop healthy</b></div>
+            <div class="map-pin pin-two"><span>Field 03</span><b>Water +18h</b></div>
+          </div>
+          <div class="map-readout">
+            <div><span>Crop health</span><strong>92%</strong></div>
+            <div><span>Soil moisture</span><strong>68%</strong></div>
+            <div><span>Next task</span><strong>Water</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="season-strip" aria-label="Current season highlights">
+    <div class="wrap strip-layout">
+      <p><span>IN SEASON</span> June field cycle</p>
+      <div class="strip-items">
+        <b>04</b><span>tasks today</span>
+        <b>3.2 cm</b><span>rain forecast</span>
+        <b>6</b><span>active plots</span>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section class="sec feature-section" id="features">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <p class="eyebrow"><span></span> YOUR FIELD KIT</p>
+          <h2>Everything a season asks for.</h2>
+          <p>Six practical tools. One record of the farm, from first till to final sale.</p>
+        </div>
+        <div class="feature-mosaic">
+          {% set features = [
+            ('01','Farm management','Keep plots, field records and daily work in one dependable place.','farm'),
+            ('02','Crop monitoring','Watch planting, growth and harvest dates without losing the season.','crop'),
+            ('03','Smart irrigation','Schedule watering and see what needs attention before it does.','water'),
+            ('04','Soil notes','Connect test results and soil type to every crop decision.','soil'),
+            ('05','Weather context','Plan the day with temperature, humidity and rainfall nearby.','weather'),
+            ('06','Inventory','Know what seed, fertilizer and tools are on hand.','stock')
+          ] %}
+          {% for num,title,copy,kind in features %}
+          <article class="feature-card feature-{{ kind }} reveal">
+            <div class="feature-number">{{ num }}</div>
+            <div class="feature-icon" aria-hidden="true">
+              {% if kind == 'farm' %}⌁{% elif kind == 'crop' %}↟{% elif kind == 'water' %}≋{% elif kind == 'soil' %}◌{% elif kind == 'weather' %}☼{% else %}▦{% endif %}
+            </div>
+            <h3>{{ title }}</h3>
+            <p>{{ copy }}</p>
+            <a href="{{ url_for('auth.register') }}" aria-label="Explore {{ title }}">View module <span>→</span></a>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="sec workflow-section" id="about">
+      <div class="wrap workflow-layout">
+        <div class="workflow-title reveal">
+          <p class="eyebrow light"><span></span> FROM RECORD TO RESULT</p>
+          <h2>A calmer way through the season.</h2>
+          <a class="btn btn-lime sheen" href="{{ url_for('auth.register') }}">Start your farm <span>↗</span></a>
+        </div>
+        <div class="workflow-steps">
+          {% for num,title,copy in [
+            ('01','Register the farm','Add the farm name and location, then create your first work record.'),
+            ('02','Record as you work','Log planting, irrigation, fertilizer and harvest while the details are fresh.'),
+            ('03','Plan the next season','Compare costs and yield, then carry the strongest decisions forward.')
+          ] %}
+          <article class="workflow-step reveal">
+            <span>{{ num }}</span>
+            <div><h3>{{ title }}</h3><p>{{ copy }}</p></div>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="sec proof-section">
+      <div class="wrap proof-layout reveal">
+        <div class="proof-mark" aria-hidden="true">
+          <span>AG</span><i></i>
+        </div>
+        <blockquote>
+          “Built around how farms actually run—from sowing, through uncertain weather, to sale.”
+        </blockquote>
+        <div class="proof-facts">
+          <div><strong>Central</strong><span>One farm record</span></div>
+          <div><strong>Practical</strong><span>Daily field planning</span></div>
+          <div><strong>Clear</strong><span>Season-wide insight</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div class="wrap cta-layout reveal">
+        <p class="eyebrow"><span></span> YOUR NEXT SEASON</p>
+        <h2>Make room for<br><em>better decisions.</em></h2>
+        <div>
+          <p>Create a free account and set up your farm in minutes.</p>
+          <a class="btn btn-primary sheen" href="{{ url_for('auth.register') }}">Create your account <span>↗</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {% include 'partials/footer.html' %}
+</div>
+{% endblock %}

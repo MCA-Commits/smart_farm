@@ -45,3 +45,36 @@ if (fm) fm.addEventListener('submit', e => {
   if (Object.keys(bad).length) { e.preventDefault(); fm.elements[Object.keys(bad)[0]]?.focus(); return; }
   const b = $('#sb'); b.textContent = 'Please wait…'; setTimeout(() => { b.disabled = true; }, 0);   // loading state; submission still goes through
 });
+
+/* Editorial reveal and registration focus feedback */
+const reveals = $$('.reveal');
+if ('IntersectionObserver' in window) {
+  const revealObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  reveals.forEach(el => revealObserver.observe(el));
+} else {
+  reveals.forEach(el => el.classList.add('is-visible'));
+}
+
+const registerForm = $('#fm[data-kind="register"]');
+if (registerForm) {
+  registerForm.addEventListener('focusin', event => {
+    const fieldset = event.target.closest('fieldset');
+    $$('.register-form fieldset').forEach(item => item.classList.remove('is-active'));
+    if (fieldset) fieldset.classList.add('is-active');
+  });
+  registerForm.addEventListener('focusout', event => {
+    const fieldset = event.target.closest('fieldset');
+    if (fieldset) fieldset.classList.remove('is-active');
+  });
+
+  registerForm.querySelectorAll('input').forEach(input => {
+    input.addEventListener('input', () => input.classList.toggle('has-value', input.value.trim().length > 0));
+  });
+}
